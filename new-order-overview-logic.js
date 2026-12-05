@@ -275,13 +275,34 @@ async function handleConfirmPrompt() {
         `;
     });
 
-    document.getElementById('orderOverviewModal').classList.remove('hidden');
-    document.getElementById('orderOverviewModal').classList.add('flex');
+        // Step 1 (Order Details) show karo; Step 2 chhupao
+    document.getElementById('customerInfoModal').classList.add('hidden');
+    document.getElementById('customerInfoModal').classList.remove('flex');
+    document.getElementById('orderDetailsModal').classList.remove('hidden');
+    document.getElementById('orderDetailsModal').classList.add('flex');
 }
 
 function closeOrderOverview() {
-    document.getElementById('orderOverviewModal').classList.add('hidden');
-    document.getElementById('orderOverviewModal').classList.remove('flex');
+    ['orderDetailsModal', 'customerInfoModal'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+    });
+}
+
+// Step 1 → Step 2
+function goToCustomerInfo() {
+    document.getElementById('orderDetailsModal').classList.add('hidden');
+    document.getElementById('orderDetailsModal').classList.remove('flex');
+    document.getElementById('customerInfoModal').classList.remove('hidden');
+    document.getElementById('customerInfoModal').classList.add('flex');
+}
+
+// Step 2 → Step 1 (back arrow)
+function backToOrderDetails() {
+    document.getElementById('customerInfoModal').classList.add('hidden');
+    document.getElementById('customerInfoModal').classList.remove('flex');
+    document.getElementById('orderDetailsModal').classList.remove('hidden');
+    document.getElementById('orderDetailsModal').classList.add('flex');
 }
 
 function openFullWithCaption(srcUrl, captionText) {
