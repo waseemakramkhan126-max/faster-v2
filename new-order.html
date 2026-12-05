@@ -165,7 +165,7 @@
                 </h3>
                 <input type="text" id="overviewName" placeholder="Full Name" class="w-full border-b border-gray-200 py-0.5 mb-2 outline-none text-[13px] font-semibold text-gray-800 focus:border-[#14508C] bg-transparent">
                 <textarea id="overviewAddress" placeholder="Delivery Address" rows="1" class="w-full border-b border-gray-200 py-0.5 outline-none text-[13px] text-gray-800 resize-none focus:border-[#14508C] bg-transparent"></textarea>
-                <div id="guestOrderFields" class="hidden mt-2 space-y-2">
+                <div id="guestOrderFields" class="mt-2 space-y-2">
     <div>
         <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Phone Number</label>
         <input type="tel" id="guestPhone" placeholder="03XXXXXXXXX"
@@ -199,16 +199,13 @@
         <p id="guestBlockSelectedLabel" class="text-[10px] text-green-600 font-bold mt-1 hidden"></p>
     </div>
     <div>
-        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Address Detail (optional)</label>
+        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Address Detail <span class="text-red-500">*</span></label>
         <input type="text" id="guestAddressDetail" placeholder="House 12, Street 3..."
                class="w-full border border-gray-200 rounded-lg px-2 py-2 text-[13px] outline-none focus:border-[#14508C] bg-transparent">
     </div>
-    <p class="text-[10px] text-gray-500">Phone, city, area aur block zaroori hain.</p>
+    <p class="text-[10px] text-gray-500">Phone, city, area, block aur address detail zaroori hain.</p>
 </div>
                 
-                <div id="overviewBlockDisplay" class="text-[11px] font-bold text-blue-700 bg-blue-50/70 border border-blue-100 rounded-lg p-0.5 mt-2 leading-none">
-                    📍 Block: Checking coordinates...
-                </div>
             </div>
 
             <div class="bg-white p-1.5 rounded-xl shadow-sm border border-gray-100">
