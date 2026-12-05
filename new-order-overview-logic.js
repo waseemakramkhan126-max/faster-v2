@@ -6,6 +6,7 @@ let currentExtractedSummary = "";
 let guestCitiesLoaded = false;
 let guestAreaBlocks = [];
 let _overviewHistoryPushed = false;
+let _prefillingOverview = false;
 
 async function loadGuestCities() {
     if (guestCitiesLoaded) return;
@@ -31,6 +32,11 @@ async function loadGuestCities() {
 }
 
 async function onGuestCityChange() {
+    // ✅ User-initiated change par address detail clear karo
+    if (!_prefillingOverview) {
+        const detailEl = document.getElementById('guestAddressDetail');
+        if (detailEl) detailEl.value = '';
+    }
     const city = document.getElementById('guestCitySelect').value;
     const areaSel = document.getElementById('guestAreaSelect');
     const blockInput = document.getElementById('guestBlockSearch');
@@ -147,6 +153,11 @@ function showGuestBlockList() {
 }
 
 function selectGuestBlock(blockName, fee) {
+    // ✅ User-initiated block change par address detail clear karo
+    if (!_prefillingOverview) {
+        const detailEl = document.getElementById('guestAddressDetail');
+        if (detailEl) detailEl.value = '';
+    }
     document.getElementById('guestBlockSearch').value = blockName;
     document.getElementById('guestBlockSelected').value = blockName;
     document.getElementById('guestBlockDropdown').classList.add('hidden');
@@ -280,6 +291,7 @@ async function handleConfirmPrompt() {
 
 // 🌐 BACKGROUND async prefill (city/area/block + fee)
 async function prefillCustomerInfoAsync() {
+    _prefillingOverview = true;   // ✅ Flag ON — clear logic skip hoga
     try {
         if (!navigator.onLine) return;
         await loadGuestCities();
@@ -315,6 +327,8 @@ async function prefillCustomerInfoAsync() {
         if (feeEl) feeEl.innerText = `Rs. ${fee}`;
     } catch (e) {
         console.warn("Background prefill error:", e);
+    } finally {
+        _prefillingOverview = false;   // ✅ Flag OFF — user change pe clear hoga
     }
 }
 
