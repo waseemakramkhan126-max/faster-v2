@@ -10,19 +10,17 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
         :root {
             --brand: #2CA9C9;
             --brand-dark: #1D7A93;
-            --brand-light: #E0F4F9;
             --ink: #0f172a;
             --muted: #64748b;
             --line: #e7eaf0;
             --page-bg: #ffffff;
-            --card-bg: rgba(255,255,255,0.9);
+            --card-bg: rgba(255,255,255,0.94);
         }
 
         @media (prefers-color-scheme: dark) {
@@ -31,26 +29,23 @@
                 --muted: #94a3b8;
                 --line: #223041;
                 --page-bg: #0f1720;
-                --card-bg: rgba(22, 32, 43, 0.9);
+                --card-bg: rgba(22, 32, 43, 0.96);
             }
         }
 
         * { -webkit-tap-highlight-color: transparent; }
-
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background: var(--page-bg);
             color: var(--ink);
         }
-
         .glass-card {
             background: var(--card-bg);
             backdrop-filter: blur(12px);
             border-radius: 28px;
             border: 1px solid var(--line);
-            box-shadow: 0 20px 40px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.02);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.02);
         }
-
         .section-label {
             font-size: 10px;
             font-weight: 800;
@@ -58,26 +53,25 @@
             text-transform: uppercase;
             color: #94a3b8;
         }
-
         .field-group {
             background: #f8fafc;
             border: 1.5px solid var(--line);
             border-radius: 14px;
-            padding: 12px 14px;
+            padding: 13px 14px;
             transition: all 0.18s;
             display: flex;
             align-items: center;
             gap: 10px;
         }
         .field-group:focus-within {
-            background: #ffffff;
+            background: #fff;
             border-color: var(--brand);
             box-shadow: 0 0 0 3px rgba(44,169,201,0.10);
         }
         .field-icon {
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
             background: #eef2f9;
             color: #64748b;
             display: flex;
@@ -87,131 +81,33 @@
             flex-shrink: 0;
         }
         .field-group:focus-within .field-icon {
-            background: var(--brand-light);
+            background: #E0F4F9;
             color: var(--brand);
         }
-
-        .dropdown-btn {
-            background: #f8fafc;
-            border: 1.5px solid var(--line);
-            border-radius: 14px;
-            padding: 12px 14px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            cursor: pointer;
-            transition: all 0.18s;
-            overflow: hidden;
-        }
-        .dropdown-btn:active { background: #f1f5f9; }
-        .dropdown-btn.is-filled {
-            background: #ffffff;
-            border-color: var(--brand);
-        }
-        .dropdown-btn .display-text {
-            font-weight: 600;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            flex: 1;
-            min-width: 0;
-        }
-        .chevron-wrap {
-            width: 24px;
-            height: 24px;
-            border-radius: 7px;
-            background: #eef2f9;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #94a3b8;
-            font-size: 10px;
-            flex-shrink: 0;
-        }
-
-        .map-btn {
-            background: var(--brand-light);
-            color: var(--brand);
-            border: 1px solid #bfdbfe;
-            border-radius: 12px;
-            padding: 10px 14px;
-            font-weight: 700;
-            font-size: 13px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            transition: all 0.18s;
-        }
-        .map-btn:active { background: #dbeafe; transform: scale(0.96); }
-        .pin-saved {
-            background: #ecfdf5 !important;
-            color: #059669 !important;
-            border-color: #a7f3d0 !important;
-        }
-
         .save-btn {
-            background: linear-gradient(135deg, #2CA9C9, #1D7A93);
+            background: linear-gradient(135deg, var(--brand), var(--brand-dark));
             box-shadow: 0 14px 28px -10px rgba(44,169,201,0.5);
             transition: all 0.18s;
         }
-        .save-btn:active { transform: scale(0.985); box-shadow: 0 8px 16px -8px rgba(44,169,201,0.4); }
-        .save-btn:disabled { opacity: 0.85; }
-
-        .modal-overlay {
-            background: rgba(15,23,42,0.55);
-            backdrop-filter: blur(6px);
-        }
-        .list-item {
-            transition: background 0.15s;
-            border-radius: 12px;
-            padding: 12px 14px;
-        }
-        .list-item:active { background: #f1f5f9; }
-
-        .map-leave { transform: translateY(100%); opacity: 0; pointer-events: none; }
-        .map-enter { transform: translateY(0); opacity: 1; pointer-events: auto; }
-        .center-pin {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -100%);
-            z-index: 1000;
-            pointer-events: none;
-            filter: drop-shadow(0 8px 8px rgba(0,0,0,0.25));
-        }
-        .locate-fab {
-            background: #fff;
-            box-shadow: 0 10px 24px -6px rgba(15,23,42,0.25);
-        }
-        .locate-fab:active { transform: scale(0.93); }
-
-        @keyframes slideUp {
-            from { transform: translateY(30px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .animate-slide-up { animation: slideUp 0.25s ease-out; }
+        .save-btn:active { transform: scale(0.985); }
+        .save-btn:disabled { opacity: 0.75; cursor: not-allowed; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4">
 
-    <!-- Main Loader (JS isko hide karta hai jab auth check complete ho) -->
     <div id="mainLoader" class="fixed inset-0 bg-white z-[100] flex items-center justify-center">
         <i class="fas fa-circle-notch fa-spin text-3xl text-blue-600"></i>
     </div>
 
-    <div class="w-full max-w-md glass-card p-6 space-y-5">
-
-        <!-- Logo / Branding -->
+    <main class="w-full max-w-md glass-card p-6 sm:p-7 space-y-6">
         <div class="flex flex-col items-center">
             <div class="w-16 h-16 rounded-full bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-200 mb-3">
                 <i class="fas fa-rocket text-white text-2xl"></i>
             </div>
-            <h1 class="text-xl font-extrabold text-gray-800 tracking-tight">Faster <span class="text-blue-600">Delivery</span></h1>
+            <h1 class="text-xl font-extrabold tracking-tight">Faster <span class="text-blue-600">Delivery</span></h1>
             <p class="text-xs font-bold text-gray-400 mt-1">Create Your Account</p>
         </div>
 
-        <!-- Google Login Button (if not logged in) -->
         <div id="googleLoginSection" class="hidden">
             <button onclick="loginWithGoogle()" class="w-full bg-white border border-gray-200 shadow-sm text-gray-700 font-bold py-4 rounded-xl flex items-center justify-center gap-3 active:scale-95 transition">
                 <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" class="w-5 h-5">
@@ -219,125 +115,31 @@
             </button>
         </div>
 
-        <!-- Profile Form (after Google login) -->
-        <div id="profileFormSection" class="hidden space-y-4">
-            
-            <!-- Full Name -->
+        <!-- Customer only needs to enter these two details after Google sign-in. -->
+        <form id="profileFormSection" class="hidden space-y-5" onsubmit="event.preventDefault(); saveProfile();">
             <div>
-                <label class="section-label ml-1 mb-1 block">Full Name</label>
+                <label for="nameInput" class="section-label ml-1 mb-2 block">Name</label>
                 <div class="field-group">
                     <div class="field-icon"><i class="fas fa-user"></i></div>
-                    <input type="text" id="nameInput" placeholder="e.g. Ali Ahmed" class="w-full bg-transparent font-semibold text-gray-800 placeholder-gray-300 outline-none text-sm">
+                    <input type="text" id="nameInput" name="name" autocomplete="name" placeholder="Enter your name" required class="w-full bg-transparent font-semibold text-gray-800 placeholder-gray-400 outline-none text-sm">
                 </div>
             </div>
 
-            <!-- Phone Number -->
             <div>
-                <label class="section-label ml-1 mb-1 block">Phone Number</label>
+                <label for="phoneInput" class="section-label ml-1 mb-2 block">Number</label>
                 <div class="field-group">
                     <div class="field-icon"><i class="fas fa-phone"></i></div>
-                    <input type="tel" id="phoneInput" placeholder="03XX-XXXXXXX" class="w-full bg-transparent font-semibold text-gray-800 placeholder-gray-300 outline-none text-sm">
+                    <input type="tel" id="phoneInput" name="phone" inputmode="tel" autocomplete="tel" placeholder="03XX-XXXXXXX" required class="w-full bg-transparent font-semibold text-gray-800 placeholder-gray-400 outline-none text-sm">
                 </div>
             </div>
 
-            <!-- Map + Location -->
-            <div>
-                <div class="flex items-end justify-between ml-1 mb-2">
-                    <label class="section-label">Delivery Location</label>
-                    <button onclick="openMapModal()" id="locBtn" class="map-btn">
-                        <i class="fas fa-map-marked-alt text-sm"></i> Pin on Map
-                    </button>
-                </div>
-                <input type="hidden" id="latInput">
-                <input type="hidden" id="lngInput">
-                <div id="locationBadge" class="hidden text-sm text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center gap-2">
-                    <i class="fas fa-check-circle"></i> Location pinned
-                </div>
-            </div>
-
-            <!-- City + Area (Dropdowns) -->
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="section-label ml-1 mb-1 block">City</label>
-                    <div onclick="openCityModal()" class="dropdown-btn">
-                        <span id="cityDisplay" class="display-text text-gray-500 text-sm">Select city</span>
-                        <div class="chevron-wrap"><i class="fas fa-chevron-down"></i></div>
-                    </div>
-                </div>
-                <div>
-                    <label class="section-label ml-1 mb-1 block">Area</label>
-                    <div onclick="openAreaModal()" class="dropdown-btn">
-                        <span id="areaDisplay" class="display-text text-gray-500 text-sm">Select area</span>
-                        <div class="chevron-wrap"><i class="fas fa-chevron-down"></i></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Block (conditional) -->
-            <div id="blockContainer" class="hidden">
-                <label class="section-label ml-1 mb-1 block">Block / Sector</label>
-                <div class="field-group">
-                    <div class="field-icon"><i class="fas fa-layer-group"></i></div>
-                    <input type="text" id="blockInput" placeholder="e.g. Block A" class="w-full bg-transparent font-semibold text-gray-800 placeholder-gray-300 outline-none text-sm">
-                </div>
-            </div>
-
-            <!-- House / Street Details -->
-            <div>
-                <label class="section-label ml-1 mb-1 block">House / Street Details</label>
-                <div class="field-group">
-                    <textarea id="addressInput" rows="2" placeholder="House no, Street, Landmark..." class="w-full bg-transparent font-semibold text-gray-800 placeholder-gray-300 outline-none resize-none text-sm"></textarea>
-                </div>
-            </div>
-
-            <!-- Save Button -->
-            <button onclick="saveProfile()" id="saveBtn" class="save-btn w-full text-white font-extrabold py-4 rounded-xl flex items-center justify-center gap-2 mt-2">
+            <button type="submit" id="saveBtn" class="save-btn w-full text-white font-extrabold py-4 rounded-xl flex items-center justify-center gap-2 mt-2">
                 <i id="btnIcon" class="fas fa-arrow-right"></i>
                 <span id="btnText">Save & Continue</span>
             </button>
-        </div>
-    </div>
+        </form>
+    </main>
 
-    <!-- City/Area Selection Modal -->
-    <div id="selectionModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center modal-overlay">
-        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-4 max-h-[70vh] flex flex-col animate-slide-up">
-            <div class="flex items-center justify-between mb-3">
-                <button onclick="closeSelectionModal()" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-                    <i class="fas fa-times text-gray-500"></i>
-                </button>
-                <h2 id="modalTitle" class="text-lg font-extrabold text-gray-900">Select City</h2>
-                <div class="w-8"></div>
-            </div>
-            <div id="modalList" class="overflow-y-auto flex-1 space-y-1"></div>
-        </div>
-    </div>
-
-    <!-- Map Modal -->
-    <div id="mapModal" class="map-leave fixed inset-0 z-50 bg-white flex flex-col transition-all duration-300">
-        <div class="bg-white p-4 shadow-md flex justify-between items-center z-10 shrink-0">
-            <h2 class="font-extrabold text-gray-900"><i class="fas fa-map-marker-alt text-red-500 mr-2"></i> Set Delivery Location</h2>
-            <button onclick="closeMapModal()" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-                <i class="fas fa-times text-gray-600"></i>
-            </button>
-        </div>
-        <div class="relative flex-1 bg-gray-200">
-            <div id="map" class="w-full h-full"></div>
-            <div class="center-pin text-red-500 text-[40px]">
-                <i class="fas fa-map-pin"></i>
-            </div>
-            <button onclick="locateMe()" class="locate-fab absolute bottom-6 right-4 z-[1000] w-12 h-12 rounded-full flex items-center justify-center text-blue-600">
-                <i class="fas fa-crosshairs text-xl"></i>
-            </button>
-        </div>
-        <div class="p-6 bg-white shadow-[0_-10px_20px_rgba(0,0,0,0.05)] rounded-t-3xl z-10">
-            <p class="text-xs text-gray-400 font-bold uppercase tracking-widest text-center mb-3">Drag map to adjust pin</p>
-            <button onclick="confirmLocation()" id="confirmLocBtn" class="w-full bg-blue-600 text-white font-extrabold h-14 rounded-2xl flex items-center justify-center gap-2">
-                <i class="fas fa-check-circle"></i> Confirm Pin
-            </button>
-        </div>
-    </div>
-
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="index.js"></script>
     <script src="fcm-init.js"></script>
