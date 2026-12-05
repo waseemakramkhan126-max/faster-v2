@@ -5,6 +5,7 @@ let currentExtractedSummary = "";
 // =========================================================
 let guestCitiesLoaded = false;
 let guestAreaBlocks = [];
+let _overviewHistoryPushed = false;
 
 async function loadGuestCities() {
     if (guestCitiesLoaded) return;
@@ -168,125 +169,173 @@ document.addEventListener('click', (e) => {
 // ORDER OVERVIEW POPUP & PROMPT MANAGEMENT
 // -----------------------------------------------------
 async function handleConfirmPrompt() {
-    if (!navigator.onLine) return Dialog.show("No Internet", "Connect to the internet to submit your order.", "alert");
-    const { data: { session } } = await _supabase.auth.getSession();
-    const isGuest = !session;
-
-    // Guest + logged-in dono ke liye guest fields show karo
-    const guestFields = document.getElementById('guestOrderFields');
-    if (guestFields) guestFields.classList.remove('hidden');
-
-    // Purana address textarea chhupa do
-    const overviewAddr = document.getElementById('overviewAddress');
-    if (overviewAddr) overviewAddr.style.display = 'none';
-
-    await loadGuestCities();
-
-    // Prefill name
-    document.getElementById('overviewName').value =
-        localStorage.getItem('faster_name') || document.getElementById('editName').value || "";
-
-    // Prefill + lock phone (WhatsApp link)
-    const phoneInput = document.getElementById('guestPhone');
-    if (phoneInput) {
-        phoneInput.value = localStorage.getItem('faster_phone') || '';
-        const fromLink = sessionStorage.getItem('faster_phone_from_link') === 'true';
-        if (fromLink && phoneInput.value) {
-            phoneInput.readOnly = true;
-            phoneInput.classList.add('bg-gray-100', 'cursor-not-allowed', 'text-gray-500');
-        } else {
-            phoneInput.readOnly = false;
-            phoneInput.classList.remove('bg-gray-100', 'cursor-not-allowed', 'text-gray-500');
-        }
+    // ⚡ INSTANT: double-click guard
+    const finalBtn = document.getElementById('finalSubmitBtn');
+    if (finalBtn) {
+        if (finalBtn.dataset.processing === 'true') return;
+        finalBtn.dataset.processing = 'true';
     }
 
-    // Prefill address detail
-    const detailInput = document.getElementById('guestAddressDetail');
-    if (detailInput) detailInput.value = localStorage.getItem('faster_address_detail') || '';
+    try {
+        if (!navigator.onLine) {
+            Dialog.show("No Internet", "Connect to the internet to submit your order.", "alert");
+            return;
+        }
 
-    // Prefill city / area / block
-    const savedCity  = localStorage.getItem('faster_city')  || '';
-    const savedArea  = localStorage.getItem('faster_area')  || '';
-    const savedBlock = localStorage.getItem('faster_block') || '';
-    const citySel    = document.getElementById('guestCitySelect');
-    if (savedCity && [...citySel.options].some(o => o.value === savedCity)) {
-        citySel.value = savedCity;
-        await onGuestCityChange();
-        const areaSel = document.getElementById('guestAreaSelect');
-        if (savedArea && [...areaSel.options].some(o => o.value === savedArea)) {
-            areaSel.value = savedArea;
-            await onGuestAreaChange();
-            if (savedBlock) {
-                const blk = guestAreaBlocks.find(b => b.block_name === savedBlock);
-                if (blk) selectGuestBlock(blk.block_name, blk.delivery_fee);
+        // ⚡ SYNCHRONOUS: guest fields + address hide
+        const guestFields = document.getElementById('guestOrderFields');
+        if (guestFields) guestFields.classList.remove('hidden');
+        const overviewAddr = document.getElementById('overviewAddress');
+        if (overviewAddr) overviewAddr.style.display = 'none';
+
+        // ⚡ SYNCHRONOUS: summary build
+        const customerBubbles = document.querySelectorAll('.customer-bubble');
+        let manualSummaryList = [];
+        customerBubbles.forEach(bubble => {
+            let text = bubble.innerText.trim();
+            if (text) manualSummaryList.push("👉 " + text);
+        });
+        const captionData = draftData.images.filter(i => i.data.caption).map(i => "🖼️ Photo: " + i.data.caption);
+        manualSummaryList = [...manualSummaryList, ...captionData];
+        currentExtractedSummary = manualSummaryList.join("\n");
+
+        if (!currentExtractedSummary && draftData.voices.length === 0 && draftData.images.length === 0 && draftData.videos.length === 0) {
+            Dialog.show("Order Required", "Please enter order details or attach a file first.", "alert");
+            return;
+        }
+        if (!currentExtractedSummary) {
+            currentExtractedSummary = "Order details are in attached voice notes/images.";
+        }
+
+        // ⚡ SYNCHRONOUS: Step 1 content fill
+        document.getElementById('overviewSummaryText').innerText = currentExtractedSummary;
+
+        const imgContainer = document.getElementById('overviewImages');
+        imgContainer.innerHTML = '';
+        draftData.images.forEach(imgObj => {
+            const objUrl = URL.createObjectURL(imgObj.data.file || imgObj.data);
+            const cap = (imgObj.data.caption || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+            imgContainer.innerHTML += `
+                <div class="relative w-[70px] h-[70px] rounded-lg overflow-hidden border border-gray-200 shadow-sm cursor-pointer active:scale-95 transition-transform"
+                     onclick="openFullWithCaption('${objUrl}', '${cap}')">
+                    <img src="${objUrl}" class="w-full h-full object-cover">
+                    ${cap ? `<div class="absolute bottom-0 w-full bg-black/60 text-white text-[8px] p-0.5 text-center truncate">Caption</div>` : ''}
+                </div>
+            `;
+        });
+
+        const voiceContainer = document.getElementById('overviewVoices');
+        voiceContainer.innerHTML = '';
+        draftData.voices.forEach((vceObj, index) => {
+            voiceContainer.innerHTML += `
+                <div class="flex items-center gap-2 bg-blue-100 text-[#14508C] px-3 py-2 rounded-lg text-xs font-bold border border-blue-200">
+                    <i class="fas fa-microphone"></i> Voice Note attached (${index + 1})
+                </div>
+            `;
+        });
+
+        // ⚡ SYNCHRONOUS: Step 2 ke sync fields fill
+        const nameEl = document.getElementById('overviewName');
+        if (nameEl) nameEl.value =
+            localStorage.getItem('faster_name') || document.getElementById('editName').value || "";
+
+        const phoneInput = document.getElementById('guestPhone');
+        if (phoneInput) {
+            phoneInput.value = localStorage.getItem('faster_phone') || '';
+            const fromLink = sessionStorage.getItem('faster_phone_from_link') === 'true';
+            if (fromLink && phoneInput.value) {
+                phoneInput.readOnly = true;
+                phoneInput.classList.add('bg-gray-100', 'cursor-not-allowed', 'text-gray-500');
+            } else {
+                phoneInput.readOnly = false;
+                phoneInput.classList.remove('bg-gray-100', 'cursor-not-allowed', 'text-gray-500');
             }
         }
+
+        const detailInput = document.getElementById('guestAddressDetail');
+        if (detailInput) detailInput.value = localStorage.getItem('faster_address_detail') || '';
+
+        // ⚡ INSTANT: Step 1 modal show
+        document.getElementById('customerInfoModal').classList.add('hidden');
+        document.getElementById('customerInfoModal').classList.remove('flex');
+        document.getElementById('orderDetailsModal').classList.remove('hidden');
+        document.getElementById('orderDetailsModal').classList.add('flex');
+
+        // 🛡️ History push for mobile back button
+        history.pushState({ modal: 'details' }, '');
+        _overviewHistoryPushed = true;
+
+        // 🔓 Guard release (modal khul gaya, button hidden hai)
+        if (finalBtn) finalBtn.dataset.processing = 'false';
+
+        // 🌐 BACKGROUND: async prefill (user ko block nahi karta)
+        prefillCustomerInfoAsync();
+
+    } catch (err) {
+        console.error("[handleConfirmPrompt] error:", err);
+        if (finalBtn) finalBtn.dataset.processing = 'false';
+        Dialog.show("Error", err.message || "Kuch masla ho gaya.", "alert");
     }
-
-    const city  = citySel.value || '';
-    const area  = document.getElementById('guestAreaSelect').value || '';
-    const block = document.getElementById('guestBlockSelected').value || '';
-    const addrDetail = detailInput?.value.trim() || '';
-    const currentFee = await getFinalDeliveryFee(city, area, block, addrDetail);
-
-    // ---- baaki summary extraction & preview code bilkul pehle jaisa rahega ----
-    const customerBubbles = document.querySelectorAll('.customer-bubble');
-    let manualSummaryList = [];
-    customerBubbles.forEach(bubble => {
-        let text = bubble.innerText.trim();
-        if (text) manualSummaryList.push("👉 " + text);
-    });
-    const captionData = draftData.images.filter(i => i.data.caption).map(i => "🖼️ Photo: " + i.data.caption);
-    manualSummaryList = [...manualSummaryList, ...captionData];
-    currentExtractedSummary = manualSummaryList.join("\n");
-
-    if (!currentExtractedSummary && draftData.voices.length === 0 && draftData.images.length === 0 && draftData.videos.length === 0) {
-        Dialog.show("Order Required", "Please enter order details or attach a file first.", "alert"); return;
-    }
-    if (!currentExtractedSummary) {
-        currentExtractedSummary = "Order details are in attached voice notes/images.";
-    }
-
-        document.getElementById('overviewDcAmount').innerText = `Rs. ${currentFee}`;
-    document.getElementById('overviewSummaryText').innerText = currentExtractedSummary;
-    document.getElementById('overviewSchedule').value = "";
-
-    const imgContainer = document.getElementById('overviewImages');
-    imgContainer.innerHTML = '';
-    draftData.images.forEach(imgObj => {
-        const objUrl = URL.createObjectURL(imgObj.data.file || imgObj.data);
-        const cap = (imgObj.data.caption || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
-        imgContainer.innerHTML += `
-            <div class="relative w-[70px] h-[70px] rounded-lg overflow-hidden border border-gray-200 shadow-sm cursor-pointer active:scale-95 transition-transform"
-                 onclick="openFullWithCaption('${objUrl}', '${cap}')">
-                <img src="${objUrl}" class="w-full h-full object-cover">
-                ${cap ? `<div class="absolute bottom-0 w-full bg-black/60 text-white text-[8px] p-0.5 text-center truncate">Caption</div>` : ''}
-            </div>
-        `;
-    });
-
-    const voiceContainer = document.getElementById('overviewVoices');
-    voiceContainer.innerHTML = '';
-    draftData.voices.forEach((vceObj, index) => {
-        voiceContainer.innerHTML += `
-            <div class="flex items-center gap-2 bg-blue-100 text-[#14508C] px-3 py-2 rounded-lg text-xs font-bold border border-blue-200">
-                <i class="fas fa-microphone"></i> Voice Note attached (${index + 1})
-            </div>
-        `;
-    });
-
-        // Step 1 (Order Details) show karo; Step 2 chhupao
-    document.getElementById('customerInfoModal').classList.add('hidden');
-    document.getElementById('customerInfoModal').classList.remove('flex');
-    document.getElementById('orderDetailsModal').classList.remove('hidden');
-    document.getElementById('orderDetailsModal').classList.add('flex');
 }
 
-function closeOrderOverview() {
+// 🌐 BACKGROUND async prefill (city/area/block + fee)
+async function prefillCustomerInfoAsync() {
+    try {
+        if (!navigator.onLine) return;
+        await loadGuestCities();
+
+        const savedCity  = localStorage.getItem('faster_city')  || '';
+        const savedArea  = localStorage.getItem('faster_area')  || '';
+        const savedBlock = localStorage.getItem('faster_block') || '';
+        const citySel    = document.getElementById('guestCitySelect');
+        if (!savedCity || !citySel) return;
+        if (!Array.from(citySel.options).some(o => o.value === savedCity)) return;
+
+        citySel.value = savedCity;
+        await onGuestCityChange();
+
+        const areaSel = document.getElementById('guestAreaSelect');
+        if (!savedArea || !areaSel) return;
+        if (!Array.from(areaSel.options).some(o => o.value === savedArea)) return;
+
+        areaSel.value = savedArea;
+        await onGuestAreaChange();
+
+        if (savedBlock) {
+            const blk = guestAreaBlocks.find(b => b.block_name === savedBlock);
+            if (blk) selectGuestBlock(blk.block_name, blk.delivery_fee);
+        }
+
+        const city   = citySel.value || '';
+        const area   = areaSel.value || '';
+        const block  = document.getElementById('guestBlockSelected')?.value || '';
+        const detail = document.getElementById('guestAddressDetail')?.value.trim() || '';
+        const fee = await getFinalDeliveryFee(city, area, block, detail);
+        const feeEl = document.getElementById('overviewDcAmount');
+        if (feeEl) feeEl.innerText = `Rs. ${fee}`;
+    } catch (e) {
+        console.warn("Background prefill error:", e);
+    }
+}
+
+// 🛡️ Force-close (bypass history — success path ke liye)
+function _forceCloseOverviewModals() {
     ['orderDetailsModal', 'customerInfoModal'].forEach(id => {
         const el = document.getElementById(id);
         if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
     });
+    _overviewHistoryPushed = false;
+    const finalBtn = document.getElementById('finalSubmitBtn');
+    if (finalBtn) finalBtn.dataset.processing = 'false';
+}
+
+// Header back arrow (Step 1) → browser history back
+function closeOrderOverview(force = false) {
+    if (force || !_overviewHistoryPushed) {
+        _forceCloseOverviewModals();
+        return;
+    }
+    history.back();  // popstate handler close karega
 }
 
 // Step 1 → Step 2
@@ -295,15 +344,37 @@ function goToCustomerInfo() {
     document.getElementById('orderDetailsModal').classList.remove('flex');
     document.getElementById('customerInfoModal').classList.remove('hidden');
     document.getElementById('customerInfoModal').classList.add('flex');
+
+    history.pushState({ modal: 'customer' }, '');
 }
 
-// Step 2 → Step 1 (back arrow)
+// Step 2 header back arrow → browser history back
 function backToOrderDetails() {
-    document.getElementById('customerInfoModal').classList.add('hidden');
-    document.getElementById('customerInfoModal').classList.remove('flex');
-    document.getElementById('orderDetailsModal').classList.remove('hidden');
-    document.getElementById('orderDetailsModal').classList.add('flex');
+    history.back();  // popstate handler Step 1 show karega
 }
+
+// 🛡️ Mobile back button handler
+window.addEventListener('popstate', (e) => {
+    const step1 = document.getElementById('orderDetailsModal');
+    const step2 = document.getElementById('customerInfoModal');
+    if (!step1 || !step2) return;
+
+    const step1Open = !step1.classList.contains('hidden');
+    const step2Open = !step2.classList.contains('hidden');
+    if (!step1Open && !step2Open) return;
+
+    const state = e.state;
+    if (state && state.modal === 'details') {
+        // Step 2 → Step 1
+        step2.classList.add('hidden');
+        step2.classList.remove('flex');
+        step1.classList.remove('hidden');
+        step1.classList.add('flex');
+    } else {
+        // Step 1 → close all
+        _forceCloseOverviewModals();
+    }
+});
 
 function openFullWithCaption(srcUrl, captionText) {
     const fv = document.getElementById('fullView'); 
@@ -677,9 +748,9 @@ if (isGuest) {
             dc_amount: finalFee 
         }]);
         
-        if(error) throw error;
+                if(error) throw error;
         
-        closeOrderOverview();
+        _forceCloseOverviewModals();
         
         await Dialog.show("Success", "Your order has been placed successfully! ✅", "alert");
         window.location.href = "home.html";
