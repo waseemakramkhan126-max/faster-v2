@@ -150,11 +150,7 @@ function selectGuestBlock(blockName, fee) {
     document.getElementById('guestBlockSelected').value = blockName;
     document.getElementById('guestBlockDropdown').classList.add('hidden');
     const label = document.getElementById('guestBlockSelectedLabel');
-    if (label) {
-        label.innerText = `✅ Selected: ${blockName} (Delivery: Rs. ${fee})`;
-        label.classList.remove('hidden');
-    }
-    // 👇 NEW: Auto-update displayed fee
+    if (label) label.classList.add('hidden');
     const feeEl = document.getElementById('overviewDcAmount');
     if (feeEl) feeEl.innerText = `Rs. ${fee}`;
 }
@@ -174,71 +170,64 @@ document.addEventListener('click', (e) => {
 async function handleConfirmPrompt() {
     if (!navigator.onLine) return Dialog.show("No Internet", "Connect to the internet to submit your order.", "alert");
     const { data: { session } } = await _supabase.auth.getSession();
-
     const isGuest = !session;
 
-    // Show/hide guest fields
+    // Guest + logged-in dono ke liye guest fields show karo
     const guestFields = document.getElementById('guestOrderFields');
-    if (guestFields) guestFields.classList.toggle('hidden', !!session);
+    if (guestFields) guestFields.classList.remove('hidden');
 
-    // Hide address textarea for guest (they use dropdowns + detail field)
+    // Purana address textarea chhupa do
     const overviewAddr = document.getElementById('overviewAddress');
-    if (overviewAddr) overviewAddr.style.display = isGuest ? 'none' : '';
+    if (overviewAddr) overviewAddr.style.display = 'none';
 
-                let city, area, block;
-            if (isGuest) {
-                
-                // 👇 YAHAN SE NAYA CODE ADD KAREIN 👇
-                const guestPhoneInput = document.getElementById('guestPhone');
-                if (guestPhoneInput) {
-                    const savedPhone = localStorage.getItem('faster_phone');
-                    if (savedPhone) {
-                        guestPhoneInput.value = savedPhone;
-                    }
-                }
-                // 👆 YAHAN TAK 👆
+    await loadGuestCities();
 
-                await loadGuestCities();
+    // Prefill name
+    document.getElementById('overviewName').value =
+        localStorage.getItem('faster_name') || document.getElementById('editName').value || "";
 
-        // Restore previous selection if any
-        const savedCity = localStorage.getItem('faster_city') || '';
-        const savedArea = localStorage.getItem('faster_area') || '';
-        const savedBlock = localStorage.getItem('faster_block') || '';
-        const citySel = document.getElementById('guestCitySelect');
-        if (savedCity && [...citySel.options].some(o => o.value === savedCity)) {
-            citySel.value = savedCity;
-            await onGuestCityChange();
-            const areaSel = document.getElementById('guestAreaSelect');
-            if (savedArea && [...areaSel.options].some(o => o.value === savedArea)) {
-                areaSel.value = savedArea;
-                await onGuestAreaChange();
-                if (savedBlock) {
-                    const blk = guestAreaBlocks.find(b => b.block_name === savedBlock);
-                    if (blk) selectGuestBlock(blk.block_name, blk.delivery_fee);
-                }
+    // Prefill + lock phone (WhatsApp link)
+    const phoneInput = document.getElementById('guestPhone');
+    if (phoneInput) {
+        phoneInput.value = localStorage.getItem('faster_phone') || '';
+        const fromLink = sessionStorage.getItem('faster_phone_from_link') === 'true';
+        if (fromLink && phoneInput.value) {
+            phoneInput.readOnly = true;
+            phoneInput.classList.add('bg-gray-100', 'cursor-not-allowed', 'text-gray-500');
+        } else {
+            phoneInput.readOnly = false;
+            phoneInput.classList.remove('bg-gray-100', 'cursor-not-allowed', 'text-gray-500');
+        }
+    }
+
+    // Prefill address detail
+    const detailInput = document.getElementById('guestAddressDetail');
+    if (detailInput) detailInput.value = localStorage.getItem('faster_address_detail') || '';
+
+    // Prefill city / area / block
+    const savedCity  = localStorage.getItem('faster_city')  || '';
+    const savedArea  = localStorage.getItem('faster_area')  || '';
+    const savedBlock = localStorage.getItem('faster_block') || '';
+    const citySel    = document.getElementById('guestCitySelect');
+    if (savedCity && [...citySel.options].some(o => o.value === savedCity)) {
+        citySel.value = savedCity;
+        await onGuestCityChange();
+        const areaSel = document.getElementById('guestAreaSelect');
+        if (savedArea && [...areaSel.options].some(o => o.value === savedArea)) {
+            areaSel.value = savedArea;
+            await onGuestAreaChange();
+            if (savedBlock) {
+                const blk = guestAreaBlocks.find(b => b.block_name === savedBlock);
+                if (blk) selectGuestBlock(blk.block_name, blk.delivery_fee);
             }
         }
-        city = citySel.value || '';
-        area = document.getElementById('guestAreaSelect').value || '';
-        block = document.getElementById('guestBlockSelected').value || '';
-    } else {
-        city = localStorage.getItem('faster_city') || "Lahore";
-        area = localStorage.getItem('faster_area') || "";
-        block = localStorage.getItem('faster_block') || "";
     }
 
-    // Name field
-    document.getElementById('overviewName').value = document.getElementById('editName').value || "";
-
-    // For logged-in user only: fill address textarea
-    if (!isGuest && overviewAddr) {
-        overviewAddr.value = fullSavedAddress || document.getElementById('editAddress').value || "";
-    }
-
-    const currentFee = await getFinalDeliveryFee(
-        city, area, block,
-        (!isGuest && overviewAddr) ? overviewAddr.value.trim() : ""
-    );
+    const city  = citySel.value || '';
+    const area  = document.getElementById('guestAreaSelect').value || '';
+    const block = document.getElementById('guestBlockSelected').value || '';
+    const addrDetail = detailInput?.value.trim() || '';
+    const currentFee = await getFinalDeliveryFee(city, area, block, addrDetail);
 
     // ---- baaki summary extraction & preview code bilkul pehle jaisa rahega ----
     const customerBubbles = document.querySelectorAll('.customer-bubble');
@@ -258,14 +247,7 @@ async function handleConfirmPrompt() {
         currentExtractedSummary = "Order details are in attached voice notes/images.";
     }
 
-    document.getElementById('overviewDcAmount').innerText = `Rs. ${currentFee}`;
-    const blockDisplay = document.getElementById('overviewBlockDisplay');
-    if (matchedBlockName) {
-        blockDisplay.innerText = '✅ Block: ' + matchedBlockName;
-    } else {
-        blockDisplay.innerText = '📍 Block: (using area fee)';
-    }
-
+        document.getElementById('overviewDcAmount').innerText = `Rs. ${currentFee}`;
     document.getElementById('overviewSummaryText').innerText = currentExtractedSummary;
     document.getElementById('overviewSchedule').value = "";
 
@@ -415,24 +397,24 @@ async function confirmOrderFromOverview() {
         console.error("Area & Time check error: ", err);
     }
 
-    const name = document.getElementById('overviewName').value.trim();
-let addr;
+        const name = document.getElementById('overviewName').value.trim();
 
-if (isGuest) {
-    const city   = document.getElementById('guestCitySelect').value;
-    const area   = document.getElementById('guestAreaSelect').value;
-    const block  = document.getElementById('guestBlockSelected').value;
-    const detail = document.getElementById('guestAddressDetail')?.value.trim() || '';
-    addr = [block, area, city].filter(Boolean).join(', ');
-    if (detail) addr += ', ' + detail;
-} else {
-    addr = document.getElementById('overviewAddress').value.trim();
-}
+const city   = document.getElementById('guestCitySelect').value;
+const area   = document.getElementById('guestAreaSelect').value;
+const block  = document.getElementById('guestBlockSelected').value;
+const detail = document.getElementById('guestAddressDetail')?.value.trim() || '';
+
+let addr = [block, area, city].filter(Boolean).join(', ');
+if (detail) addr += ', ' + detail;
 
 const scheduleTime = document.getElementById('overviewSchedule').value;
 
 if (!name || !addr) {
-    showInlineError("Missing Information", "Please enter your Name and Address to proceed.");
+    showInlineError("Missing Information", "Name, city, area, block aur address detail zaroori hain.");
+    return;
+}
+if (!detail) {
+    showInlineError("Address Detail Required", "Ghar / street ki tafseel likhein.");
     return;
 }
 if (isGuest) {
@@ -575,6 +557,12 @@ if (isGuest) {
 
                 const userBlock = localStorage.getItem('faster_block') || "";
         const finalFee = await getFinalDeliveryFee(customerCity, customerArea, userBlock, addr);
+                // Returning guest/customer: saari details yaad rakho
+        localStorage.setItem('faster_name', name);
+        localStorage.setItem('faster_city', customerCity);
+        localStorage.setItem('faster_area', customerArea);
+        localStorage.setItem('faster_block', block);
+        localStorage.setItem('faster_address_detail', detail);
 
         // =========================================================
         // ✅ GUEST CUSTOMER ENSURE: customer_id har haal mein mile
