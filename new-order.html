@@ -137,105 +137,117 @@
         <i class="fas fa-times absolute top-6 right-6 text-white text-2xl cursor-pointer active:scale-70 transition-transform"></i>
     </div>
 
-    <div id="orderOverviewModal" class="fixed inset-0 bg-[#f3f4f6] z-[100000] hidden flex-col pb-safe">
-        
-        <div class="bg-[#14508C] text-white flex items-center px-4 py-3 shrink-0 shadow-md relative">
-            <i class="fas fa-arrow-left text-lg cursor-pointer active:scale-90 transition-transform absolute left-4" onclick="closeOrderOverview()"></i>
-            <span class="font-bold text-base tracking-wide w-full text-center">Order Overview</span>
+    <!-- ============================================================ -->
+<!-- STEP 1: ORDER DETAILS MODAL (sirf items) -->
+<!-- ============================================================ -->
+<div id="orderDetailsModal" class="fixed inset-0 bg-[#f3f4f6] z-[100000] hidden flex-col pb-safe">
+
+    <div class="bg-[#14508C] text-white flex items-center px-4 py-3 shrink-0 shadow-md relative">
+        <i class="fas fa-arrow-left text-lg cursor-pointer active:scale-90 transition-transform absolute left-4" onclick="closeOrderOverview()"></i>
+        <span class="font-bold text-base tracking-wide w-full text-center">Order Details</span>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100">
+            <h3 class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
+                <i class="fas fa-shopping-bag mr-1"></i> Order Items
+            </h3>
+            <div id="overviewSummaryText" class="text-[13px] text-gray-800 font-medium whitespace-pre-wrap mb-2 bg-blue-50/30 p-1.5 rounded-lg border border-blue-50/50 leading-snug"></div>
+            <div id="overviewImages" class="flex flex-wrap gap-2 mb-2 empty:hidden"></div>
+            <div id="overviewVoices" class="flex flex-col gap-2 empty:hidden"></div>
         </div>
-
-        <div class="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
-            
-            <div class="bg-white py-1 px-3 rounded-xl shadow-sm border border-gray-100">
-                <h3 class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center justify-between">
-
-    <span>
-        <i class="fas fa-user-circle mr-1"></i>
-        Customer Info
-    </span>
-
-    <button
-        onclick="window.location.href='profile.html'"
-        class="bg-blue-600 text-white px-3 py-1 rounded-full text-[10px] font-bold">
-
-        Edit
-
-    </button>
-
-                </h3>
-                <input type="text" id="overviewName" placeholder="Full Name" class="w-full border-b border-gray-200 py-0.5 mb-2 outline-none text-[13px] font-semibold text-gray-800 focus:border-[#14508C] bg-transparent">
-                <textarea id="overviewAddress" placeholder="Delivery Address" rows="1" class="w-full border-b border-gray-200 py-0.5 outline-none text-[13px] text-gray-800 resize-none focus:border-[#14508C] bg-transparent"></textarea>
-                <div id="guestOrderFields" class="mt-2 space-y-2">
-    <div>
-        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Phone Number</label>
-        <input type="tel" id="guestPhone" placeholder="03XXXXXXXXX"
-               class="w-full border border-gray-200 rounded-lg px-2 py-2 text-[13px] outline-none focus:border-[#14508C] bg-transparent">
     </div>
-    <div>
-        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">City</label>
-        <select id="guestCitySelect" onchange="onGuestCityChange()"
-                class="w-full border border-gray-200 rounded-lg px-2 py-2 text-[13px] outline-none focus:border-[#14508C] bg-white">
-            <option value="">Loading cities...</option>
-        </select>
+
+    <div class="p-3 bg-white border-t border-gray-200 shrink-0 shadow-[0_-4px_10px_-1px_rgba(0,0,0,0.04)]">
+        <button onclick="goToCustomerInfo()" class="w-full bg-orange-600 active:bg-orange-700 text-white font-bold py-2.5 rounded-xl shadow-md uppercase text-sm tracking-wider flex items-center justify-center gap-2 transition-all transform active:scale-[0.99]">
+            Continue <i class="fas fa-arrow-right text-sm ml-1"></i>
+        </button>
     </div>
-    <div>
-        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Area</label>
-        <select id="guestAreaSelect" onchange="onGuestAreaChange()" disabled
-                class="w-full border border-gray-200 rounded-lg px-2 py-2 text-[13px] outline-none focus:border-[#14508C] bg-white disabled:opacity-60">
-            <option value="">Select city first</option>
-        </select>
-    </div>
-    <div>
-        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Block</label>
-        <div class="relative">
-            <input type="text" id="guestBlockSearch" placeholder="Search block (e.g. A, B1...)"
-                   autocomplete="off" disabled
-                   oninput="filterGuestBlocks(this.value)" onfocus="showGuestBlockList()"
-                   class="w-full border border-gray-200 rounded-lg px-2 py-2 text-[13px] outline-none focus:border-[#14508C] bg-white disabled:opacity-60">
-            <div id="guestBlockDropdown"
-                 class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl max-h-52 overflow-y-auto z-50"></div>
-        </div>
-        <input type="hidden" id="guestBlockSelected">
-        <p id="guestBlockSelectedLabel" class="text-[10px] text-green-600 font-bold mt-1 hidden"></p>
-    </div>
-    <div>
-        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Address Detail <span class="text-red-500">*</span></label>
-        <input type="text" id="guestAddressDetail" placeholder="House 12, Street 3..."
-               class="w-full border border-gray-200 rounded-lg px-2 py-2 text-[13px] outline-none focus:border-[#14508C] bg-transparent">
-    </div>
-    <p class="text-[10px] text-gray-500">Phone, city, area, block aur address detail zaroori hain.</p>
 </div>
-                
-            </div>
 
-            <div class="bg-white p-1.5 rounded-xl shadow-sm border border-gray-100">
-                <h3 class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2"><i class="fas fa-shopping-bag mr-1"></i> Order Items</h3>
-                <div id="overviewSummaryText" class="text-[13px] text-gray-800 font-medium whitespace-pre-wrap mb-1.5 bg-blue-50/30 p-0.5 rounded-lg border border-blue-50/50 leading-snug"></div>
-                
-                <div id="overviewImages" class="flex flex-wrap gap-2 mb-2 empty:hidden"></div>
-                <div id="overviewVoices" class="flex flex-col gap-2 empty:hidden"></div>
-            </div>
+<!-- ============================================================ -->
+<!-- STEP 2: CUSTOMER INFO / DELIVERY MODAL -->
+<!-- ============================================================ -->
+<div id="customerInfoModal" class="fixed inset-0 bg-[#f3f4f6] z-[100000] hidden flex-col pb-safe">
 
-            <div class="bg-white p-1.5 px-4 rounded-xl shadow-sm border border-gray-100">
-                <h3 class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1"><i class="fas fa-clock mr-1"></i> Schedule Delivery</h3>
-                <p class="text-[10.5px] text-gray-500 mb-3 leading-relaxed">
-                    Agar aap apna order baad mein mangwana chahte hain, toh yahan time select karein. 
-                    Aapke diye gaye waqt se theek <b class="text-gray-700">30 minute pehle</b> rider order accept karega aur process shuru ho jayega.
-                </p>
-                <input type="datetime-local" id="overviewSchedule" class="w-full border border-gray-200 rounded-lg px-2 py-1 text-[13px] outline-none text-gray-700 bg-gray-50 focus:border-[#14508C] font-medium">
+    <div class="bg-[#14508C] text-white flex items-center px-4 py-3 shrink-0 shadow-md relative">
+        <i class="fas fa-arrow-left text-lg cursor-pointer active:scale-90 transition-transform absolute left-4" onclick="backToOrderDetails()"></i>
+        <span class="font-bold text-base tracking-wide w-full text-center">Customer & Delivery Info</span>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+
+        <!-- Customer Info -->
+        <div class="bg-white py-1 px-3 rounded-xl shadow-sm border border-gray-100">
+            <h3 class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+                <span><i class="fas fa-user-circle mr-1"></i> Customer Info</span>
+                <button onclick="window.location.href='profile.html'" class="bg-blue-600 text-white px-3 py-1 rounded-full text-[10px] font-bold">Edit</button>
+            </h3>
+            <input type="text" id="overviewName" placeholder="Full Name" class="w-full border-b border-gray-200 py-0.5 mb-2 outline-none text-[13px] font-semibold text-gray-800 focus:border-[#14508C] bg-transparent">
+            <textarea id="overviewAddress" placeholder="Delivery Address" rows="1" class="w-full border-b border-gray-200 py-0.5 outline-none text-[13px] text-gray-800 resize-none focus:border-[#14508C] bg-transparent"></textarea>
+            <div id="guestOrderFields" class="hidden mt-2 space-y-2">
+                <div>
+                    <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Phone Number</label>
+                    <input type="tel" id="guestPhone" placeholder="03XXXXXXXXX"
+                           class="w-full border border-gray-200 rounded-lg px-2 py-2 text-[13px] outline-none focus:border-[#14508C] bg-transparent">
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">City</label>
+                    <select id="guestCitySelect" onchange="onGuestCityChange()"
+                            class="w-full border border-gray-200 rounded-lg px-2 py-2 text-[13px] outline-none focus:border-[#14508C] bg-white">
+                        <option value="">Loading cities...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Area</label>
+                    <select id="guestAreaSelect" onchange="onGuestAreaChange()" disabled
+                            class="w-full border border-gray-200 rounded-lg px-2 py-2 text-[13px] outline-none focus:border-[#14508C] bg-white disabled:opacity-60">
+                        <option value="">Select city first</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Block</label>
+                    <div class="relative">
+                        <input type="text" id="guestBlockSearch" placeholder="Search block (e.g. A, B1...)"
+                               autocomplete="off" disabled
+                               oninput="filterGuestBlocks(this.value)" onfocus="showGuestBlockList()"
+                               class="w-full border border-gray-200 rounded-lg px-2 py-2 text-[13px] outline-none focus:border-[#14508C] bg-white disabled:opacity-60">
+                        <div id="guestBlockDropdown"
+                             class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl max-h-52 overflow-y-auto z-50"></div>
+                    </div>
+                    <input type="hidden" id="guestBlockSelected">
+                    <p id="guestBlockSelectedLabel" class="text-[10px] text-green-600 font-bold mt-1 hidden"></p>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Address Detail</label>
+                    <input type="text" id="guestAddressDetail" placeholder="House 12, Street 3..."
+                           class="w-full border border-gray-200 rounded-lg px-2 py-2 text-[13px] outline-none focus:border-[#14508C] bg-transparent">
+                </div>
+                <p class="text-[10px] text-gray-500">Phone, city, area, block aur address detail zaroori hain.</p>
             </div>
         </div>
 
-        <div class="py-1.5 px-4 bg-white border-t border-gray-200 shrink-0 flex flex-col gap-1.5 shadow-[0_-4px_10px_-1px_rgba(0,0,0,0.04)]">
-            <div class="flex justify-between items-center px-1">
-                <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">Delivery Charges:</span>
-                <span class="text-base font-black text-orange-600 tracking-tight" id="overviewDcAmount">Rs. 0</span>
-            </div>
-            <button onclick="confirmOrderFromOverview()" id="overviewSubmitBtn" class="w-full bg-orange-600 active:bg-orange-700 text-white font-bold py-2 rounded-xl shadow-md uppercase text-xs tracking-wider flex items-center justify-center gap-2 transition-all transform active:scale-[0.99]">
-                Confirm & Place Order <i class="fas fa-check-circle text-sm ml-0.5"></i>
-            </button>
+        <!-- Schedule Delivery -->
+        <div class="bg-white p-1.5 px-4 rounded-xl shadow-sm border border-gray-100">
+            <h3 class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1"><i class="fas fa-clock mr-1"></i> Schedule Delivery</h3>
+            <p class="text-[10.5px] text-gray-500 mb-3 leading-relaxed">
+                Agar aap apna order baad mein mangwana chahte hain, toh yahan time select karein.
+                Aapke diye gaye waqt se theek <b class="text-gray-700">30 minute pehle</b> rider order accept karega aur process shuru ho jayega.
+            </p>
+            <input type="datetime-local" id="overviewSchedule" class="w-full border border-gray-200 rounded-lg px-2 py-1 text-[13px] outline-none text-gray-700 bg-gray-50 focus:border-[#14508C] font-medium">
         </div>
     </div>
+
+    <div class="py-1.5 px-4 bg-white border-t border-gray-200 shrink-0 flex flex-col gap-1.5 shadow-[0_-4px_10px_-1px_rgba(0,0,0,0.04)]">
+        <div class="flex justify-between items-center px-1">
+            <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">Delivery Charges:</span>
+            <span class="text-base font-black text-orange-600 tracking-tight" id="overviewDcAmount">Rs. 0</span>
+        </div>
+        <button onclick="confirmOrderFromOverview()" id="overviewSubmitBtn" class="w-full bg-orange-600 active:bg-orange-700 text-white font-bold py-2 rounded-xl shadow-md uppercase text-xs tracking-wider flex items-center justify-center gap-2 transition-all transform active:scale-[0.99]">
+            Confirm & Submit <i class="fas fa-check-circle text-sm ml-0.5"></i>
+        </button>
+    </div>
+</div>
 
     <script src="new-order-logic.js"></script>
     <script src="new-order-ai-logic.js"></script>
