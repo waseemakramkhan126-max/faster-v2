@@ -39,9 +39,9 @@ let userPhone = localStorage.getItem('faster_phone');
 const urlParams = new URLSearchParams(window.location.search);
 const jidParam = urlParams.get('jid');
 if (jidParam) {
-    // Agar URL mein number aya hai, to usay local storage mein save kar lein
     localStorage.setItem('faster_phone', jidParam);
-    userPhone = jidParam; // Variable ko bhi update kar dein
+    sessionStorage.setItem('faster_phone_from_link', 'true');
+    userPhone = jidParam;
 }
 
 let customerId = localStorage.getItem('faster_customer_id') || ''; // ✅ Fixed: Changed const to let
@@ -313,26 +313,34 @@ async function initPage() {
             // Session & Customer Profile Data Fetching
             const { data: { session } } = await _supabase.auth.getSession();
             if(session) {
-                const { data: customerData } = await _supabase.from('customers').select('customer_id, name, address, city, area').eq('email', session.user.email).maybeSingle();
-                if (customerData) {
-                    if (customerData.customer_id) { 
-                        customerId = String(customerData.customer_id); // No crash anymore!
-                        localStorage.setItem('faster_customer_id', customerId); 
-                    }
-                    if (customerData.name) { 
-                        document.getElementById('editName').value = customerData.name; 
-                        localStorage.setItem('faster_name', customerData.name); 
-                    }
-                    if (customerData.address) { 
-                        fullSavedAddress = customerData.address; 
-                        let displayAddr = customerData.address;
-                        if(displayAddr.includes(" | GPS: ")) displayAddr = displayAddr.split(" | GPS: ")[0].trim(); 
-                        document.getElementById('editAddress').value = displayAddr; 
-                        localStorage.setItem('faster_address', customerData.address); 
-                    }
-                    if (customerData.city) localStorage.setItem('faster_city', customerData.city);
-                    if (customerData.area) localStorage.setItem('faster_area', customerData.area);
-                }
+                const { data: customerData } = await _supabase.from('customers').select('customer_id, name, address, city, area, block, phone').eq('email', session.user.email).maybeSingle();
+if (customerData) {
+    if (customerData.customer_id) { 
+        customerId = String(customerData.customer_id);
+        localStorage.setItem('faster_customer_id', customerId); 
+    }
+    if (customerData.name) { 
+        document.getElementById('editName').value = customerData.name; 
+        localStorage.setItem('faster_name', customerData.name); 
+    }
+    if (customerData.phone) {
+        localStorage.setItem('faster_phone', customerData.phone);
+        userPhone = customerData.phone;
+    }
+    if (customerData.block) {
+        localStorage.setItem('faster_block', customerData.block);
+    }
+    if (customerData.address) { 
+        fullSavedAddress = customerData.address; 
+        let displayAddr = customerData.address;
+        if(displayAddr.includes(" | GPS: ")) displayAddr = displayAddr.split(" | GPS: ")[0].trim(); 
+        document.getElementById('editAddress').value = displayAddr; 
+        localStorage.setItem('faster_address', customerData.address); 
+        localStorage.setItem('faster_address_detail', displayAddr);
+    }
+    if (customerData.city) localStorage.setItem('faster_city', customerData.city);
+    if (customerData.area) localStorage.setItem('faster_area', customerData.area);
+}
             }
         }
     } catch (e) { console.error("Data fetch error:", e); }
