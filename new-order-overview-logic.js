@@ -105,7 +105,6 @@ function filterGuestBlocks(query) {
     const drop = document.getElementById('guestBlockDropdown');
     if (!drop) return;
 
-    // Manual typing clears previous selection
     document.getElementById('guestBlockSelected').value = '';
     const lbl = document.getElementById('guestBlockSelectedLabel');
     if (lbl) lbl.classList.add('hidden');
@@ -121,11 +120,11 @@ function filterGuestBlocks(query) {
         return;
     }
 
+    // ✅ FIXED: Sirf block name, koi Rs amount nahi
     drop.innerHTML = filtered.map((b, i) => `
-        <div class="guest-block-item px-3 py-2 text-[13px] hover:bg-orange-50 cursor-pointer border-b border-gray-50 last:border-0 flex justify-between items-center"
+        <div class="guest-block-item px-3 py-2 text-[13px] hover:bg-orange-50 cursor-pointer border-b border-gray-50 last:border-0"
              data-idx="${i}">
             <span class="font-medium text-gray-800">${b.block_name}</span>
-            <span class="text-[10px] text-gray-400">Rs. ${b.delivery_fee}</span>
         </div>
     `).join('');
 
