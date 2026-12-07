@@ -5,18 +5,6 @@ const SB_URL = "https://hkabhikizdlbavfkualt.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrYWJoaWtpemRsYmF2Zmt1YWx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0ODgyMjUsImV4cCI6MjA5MjA2NDIyNX0.iMlS6-M1aylW8K915LPYDHOg7qUxwu5GelH_CPHLP2U";
 const _supabase = supabase.createClient(SB_URL, SB_KEY);
 
-// 👇 YAHAN SE NAYA CODE PASTE KARO 👇
-const R2_BASE_URL = "https://pub-46c1f50284b64647914d7901e1dd5fea.r2.dev/";
-function getFullImageUrl(path) {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return R2_BASE_URL + path;
-}
-// 👆 YAHAN TAK NAYA CODE PASTE KARO 👆
-
-const userPhone = (localStorage.getItem('faster_phone') || "").trim();
-
-
 const userPhone = (localStorage.getItem('faster_phone') || "").trim();
 const customerId = localStorage.getItem('faster_customer_id') || '';
 const userName = localStorage.getItem('faster_name') || 'Customer';
@@ -39,8 +27,7 @@ async function initializeApp() {
         if (settings && settings.logo_url) {
             const imgH = document.getElementById('appLogo');
             const imgS = document.getElementById('sideLogo');
-            const fullLogoUrl = getFullImageUrl(settings.logo_url);
-            imgH.src = imgS.src = fullLogoUrl;
+            imgH.src = imgS.src = settings.logo_url;
             imgH.classList.remove('hidden');
             imgS.classList.remove('hidden');
             document.getElementById('logoFallback').classList.add('hidden');
@@ -302,7 +289,7 @@ function createVendorItem(v, isClone = false) {
     if (isClone) item.dataset.clone = true;
 
     const name = v.name || 'Store';
-    const logo = getFullImageUrl(v.logo_url);
+    const logo = v.logo_url || '';
     const color = v.category === 'Fast Food' ? '#C62828' :
                   v.category === 'Groceries' ? '#4CAF50' :
                   v.category === 'Electronics' ? '#1E88E5' : '#64748b';
@@ -418,7 +405,7 @@ async function fetchPromotions() {
             slide.setAttribute('data-index', index);
 
             const isVideo = promo.promo_type === 'video';
-            const mediaSrc = getFullImageUrl(promo.promo_url);
+            const mediaSrc = promo.promo_url || '';
             const mediaTag = isVideo
                 ? `<video id="vid_${index}" src="${mediaSrc}" muted autoplay loop playsinline class="w-full h-full object-cover"></video>`
                 : `<img src="${mediaSrc || 'https://via.placeholder.com/160x100/f3f4f6/888?text=Promo'}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/160x100/f3f4f6/888?text=Promo'">`;
@@ -629,7 +616,7 @@ function renderTrendingSection(vendors) {
     vendors.slice(0, 10).forEach(v => {
         const card = document.createElement('div');
         card.className = 'trend-card';
-        const img = getFullImageUrl(v.logo_url);
+        const img = v.logo_url || '';
         card.innerHTML = `
             ${img
                 ? `<img src="${img}" onerror="this.src='https://via.placeholder.com/130x150/1e293b/ffffff?text=${encodeURIComponent(v.name || 'Store')}'">`
