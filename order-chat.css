@@ -4,6 +4,9 @@
 /* Keep chat controls reliably tappable on mobile. */
 footer { pointer-events: auto; isolation: isolate; }
 footer button { pointer-events: auto; touch-action: manipulation; }
+#sendOrVoiceWrap { position: relative; flex: 0 0 2.75rem; }
+#sendMsgBtn.hidden, #chatVoiceBtn.hidden { display: none !important; }
+#msgInput { pointer-events: auto; user-select: text; -webkit-user-select: text; }
 
 /* Independent order-chat layout; does not depend on chat-room.css */
 html, body {
