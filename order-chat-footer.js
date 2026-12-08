@@ -1,67 +1,46 @@
-/* Order Chat footer controls. This file is intentionally separate from chat-room files. */
-(function bindOrderChatFooter() {
+/* Order Chat footer UI. Independent from chat-room files and resilient to cache updates. */
+(function initOrderChatFooterUI() {
     'use strict';
 
-    function callPageFunction(name) {
-        const fn = window[name];
-        if (typeof fn !== 'function') {
-            console.error('[Order Chat] Missing handler:', name);
-            return;
-        }
-        try {
-            const result = fn();
-            if (result && typeof result.catch === 'function') {
-                result.catch(error => console.error('[Order Chat] ' + name + ' failed:', error));
-            }
-        } catch (error) {
-            console.error('[Order Chat] ' + name + ' failed:', error);
-        }
+    function updateSendVoiceButtonState() {
+        const input = document.getElementById('msgInput');
+        const sendButton = document.getElementById('sendMsgBtn');
+        const voiceButton = document.getElementById('chatVoiceBtn');
+        if (!input || !sendButton || !voiceButton) return;
+
+        const hasText = input.value.trim().length > 0;
+        sendButton.classList.toggle('hidden', !hasText);
+        voiceButton.classList.toggle('hidden', hasText);
+        sendButton.setAttribute('aria-hidden', String(!hasText));
+        voiceButton.setAttribute('aria-hidden', String(hasText));
     }
 
-    function bindButton(id, handlerName) {
-        const button = document.getElementById(id);
-        if (!button) {
-            console.warn('[Order Chat] Footer button not found:', id);
-            return;
+    function init() {
+        const input = document.getElementById('msgInput');
+        if (input) {
+            input.addEventListener('input', updateSendVoiceButtonState);
+            input.addEventListener('keyup', updateSendVoiceButtonState);
+            input.addEventListener('change', updateSendVoiceButtonState);
+            input.addEventListener('paste', () => setTimeout(updateSendVoiceButtonState, 0));
+            input.addEventListener('compositionend', updateSendVoiceButtonState);
+            input.addEventListener('input', () => {
+                input.style.height = 'auto';
+                input.style.height = Math.min(input.scrollHeight, 112) + 'px';
+            });
         }
-        button.removeAttribute('onclick');
-        button.addEventListener('click', event => {
-            event.preventDefault();
-            callPageFunction(handlerName);
+        window.updateSendVoiceButtonState = updateSendVoiceButtonState;
+        updateSendVoiceButtonState();
+
+        // Keep taps from submitting a surrounding form or being swallowed by an overlay.
+        ['plusBtn', 'sendMsgBtn', 'chatVoiceBtn', 'closeAttachPopupBtn'].forEach(id => {
+            const button = document.getElementById(id);
+            if (button) button.type = 'button';
         });
     }
 
-    bindButton('plusBtn', 'toggleAttachMenu');
-    bindButton('sendMsgBtn', 'sendChatMessage');
-    bindButton('chatVoiceBtn', 'handleChatVoice');
-    bindButton('closeAttachPopupBtn', 'closeAttachPopup');
-
-    const overlay = document.getElementById('attachPopupOverlay');
-    if (overlay) {
-        overlay.removeAttribute('onclick');
-        overlay.addEventListener('click', event => {
-            event.preventDefault();
-            callPageFunction('closeAttachPopup');
-        });
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+    } else {
+        init();
     }
-
-    const actionHandlers = {
-        gallery: 'openGallery',
-        camera: 'openCamera',
-        location: 'shareLocation',
-        contact: 'shareContact',
-        documents: 'openDocuments',
-        audio: 'openAudio'
-    };
-
-    document.querySelectorAll('[data-order-chat-action]').forEach(button => {
-        const action = button.dataset.orderChatAction;
-        const handlerName = actionHandlers[action];
-        if (!handlerName) return;
-        button.removeAttribute('onclick');
-        button.addEventListener('click', event => {
-            event.preventDefault();
-            callPageFunction(handlerName);
-        });
-    });
 })();
