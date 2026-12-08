@@ -1,3 +1,10 @@
+/* Local fallback: keep hidden overlays from blocking taps if Tailwind CDN is unavailable. */
+.hidden { display: none !important; }
+
+/* Keep chat controls reliably tappable on mobile. */
+footer { pointer-events: auto; isolation: isolate; }
+footer button { pointer-events: auto; touch-action: manipulation; }
+
 /* Independent order-chat layout; does not depend on chat-room.css */
 html, body {
     height: 100%;
