@@ -1,10 +1,10 @@
 // =========================================================
 // service-worker.js - Faster App
-// Kaam: (1) offline/fast loading ke liye basic caching
-//       (2) push notifications receive + dikhana (app band ho tab bhi)
+// Kaam: (1) offline/fast loading caching
+//       (2) push notifications + inline quick reply (bina app khole)
 // =========================================================
 
-const CACHE_NAME = 'faster-shell-v2';
+const CACHE_NAME = 'faster-shell-v3'; // v3 bump kiya taaki naya SW turant update ho
 const SHELL_FILES = [
   './index.html',
   './home.html',
@@ -18,19 +18,19 @@ const SHELL_FILES = [
   './icon-512.png'
 ];
 
-// ---- Install: app-shell files cache karo ----
+// ---- Install ----
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(SHELL_FILES).catch(err => {
-        console.warn('Kuch shell files cache nahi ho payi (theek hai, baaki kaam karega):', err);
+        console.warn('Kuch shell files cache nahi ho payi:', err);
       });
     })
   );
   self.skipWaiting();
 });
 
-// ---- Activate: purani cache versions saaf karo ----
+// ---- Activate ----
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -40,7 +40,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// ---- Fetch: pehle network try karo, fail ho to cache se do (data hamesha fresh chahiye) ----
+// ---- Fetch ----
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
@@ -48,22 +48,21 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// ---- PUSH NOTIFICATION receive karo (app band/background ho tab bhi yeh chalta hai) ----
+// ---- PUSH NOTIFICATION RECEIVE ----
 self.addEventListener('push', (event) => {
   let payload = { title: 'Faster', body: 'Naya message aaya hai', url: './contacts.html' };
   try {
     if (event.data) {
       const parsed = event.data.json();
-      // FCM "data" message ka format: asal fields "data" ke andar nested hote hain
       const fields = parsed.data || parsed;
       payload = { ...payload, ...fields };
     }
-  } catch (e) { /* plain text ho to default hi use karo */ }
+  } catch (e) {}
 
-  // ─── Reply action support ─────────────────────────
-  const replyableTypes = ['order_chat', 'chat_room', 'quick_reply'];
   const msgType = payload.type || payload.mode || '';
+  const replyableTypes = ['order_chat', 'chat_room', 'quick_reply'];
   const isReplyable = replyableTypes.includes(msgType);
+
   const orderId = payload.order_id || payload.conversation_id || null;
 
   const options = {
@@ -72,15 +71,17 @@ self.addEventListener('push', (event) => {
     badge: './icon-192.png',
     vibrate: [200, 100, 200],
     data: {
-      url: payload.url,
+      url: payload.url || './home.html',
       orderId: orderId,
+      conversationId: payload.conversation_id || payload.order_id || null,
       type: msgType,
-      senderName: payload.sender_name || payload.title || 'Faster'
+      senderName: payload.sender_name || payload.title || 'Faster',
+      toPhone: payload.to_phone || '',
+      toCustomerId: payload.to_customer_id || ''
     },
     tag: 'faster-message'
   };
 
-  // Sirf chat notifications me reply box dikhao
   if (isReplyable) {
     options.actions = [
       {
@@ -95,19 +96,17 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(payload.title, options));
 });
 
-// ---- Notification pe tap karne pe sahi page kholo, ya reply bhejo ----
+// ---- NOTIFICATION CLICK / REPLY ----
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
   const action = event.action;
   const replyText = (event.reply || '').trim();
   const notifData = event.notification.data || {};
-  const orderId = notifData.orderId;
-  const msgType = notifData.type;
 
-  // Case 1: Inline reply → server pe bhejo, app na kholo
-  if (action === 'reply' && replyText && orderId) {
-    event.waitUntil(sendQuickReply(orderId, msgType, replyText));
+  // Case 1: Inline Quick Reply
+  if (action === 'reply' && replyText && notifData.orderId) {
+    event.waitUntil(sendQuickReply(notifData, replyText));
     return;
   }
 
@@ -125,17 +124,16 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// ---- Quick reply ko Supabase edge function ko bhejo ----
-async function sendQuickReply(orderId, msgType, replyText) {
+// ---- QUICK REPLY KO EDGE FUNCTION KO BHEJO ----
+async function sendQuickReply(notifData, replyText) {
   try {
     const SB_URL = 'https://hkabhikizdlbavfkualt.supabase.co';
     const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrYWJoaWtpemRsYmF2Zmt1YWx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0ODgyMjUsImV4cCI6MjA5MjA2NDIyNX0.iMlS6-M1aylW8K915LPYDHOg7qUxwu5GelH_CPHLP2U';
 
-    // Service worker me localStorage nahi hota,
-    // phone page se postMessage ke zariye aata hai (Change 1.4 + Step 5)
-    const senderPhone = self.__myPhone || null;
+    // Push data me "to_phone" aaya hota hai (jo push receive karne wala hai, wahi reply bhej raha hai)
+    // Fallback: page se sync kiya hua self.__myPhone
+    const senderPhone = (notifData.toPhone || self.__myPhone || '').trim();
 
-    // Push subscription ka endpoint bhi bhejo (edge function fallback resolve kare)
     let endpoint = null;
     try {
       const sub = await self.registration.pushManager.getSubscription();
@@ -151,22 +149,24 @@ async function sendQuickReply(orderId, msgType, replyText) {
       },
       body: JSON.stringify({
         mode: 'quick_reply',
-        order_id: orderId,
-        conversation_id: orderId,
+        order_id: notifData.orderId,
+        conversation_id: notifData.conversationId || notifData.orderId,
         sender_phone: senderPhone,
+        to_phone: senderPhone,
+        to_customer_id: notifData.toCustomerId || null,
         subscription_endpoint: endpoint,
         message: replyText,
-        type: msgType
+        type: notifData.type
       })
     });
+
     console.log('Quick reply sent:', resp.status, await resp.text());
   } catch (e) {
     console.warn('Quick reply failed:', e);
   }
 }
 
-// ---- Page se phone set karne ka message receive karo ----
-// (Service worker me localStorage nahi hota — isliye page se bhejte hain)
+// ---- PAGE SE PHONE SYNC RECEIVE KARO ----
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SET_PHONE') {
     self.__myPhone = (event.data.phone || '').trim();
