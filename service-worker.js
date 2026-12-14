@@ -4,7 +4,7 @@
 //       (2) push notifications + inline quick reply (bina app khole)
 // =========================================================
 
-const CACHE_NAME = 'faster-shell-v4'; // v4 bump kiya taaki naya SW turant update ho
+const CACHE_NAME = 'faster-shell-v5'; // v5 bump kiya taaki naya SW turant update ho
 const SHELL_FILES = [
   './index.html',
   './home.html',
@@ -79,11 +79,10 @@ self.addEventListener('push', (event) => {
       toPhone: payload.to_phone || '',
       toCustomerId: payload.to_customer_id || ''
     },
-    // ✅ Har chat (order/conversation) ke liye alag tag
-    tag: orderId ? ('faster-chat-' + orderId) : ('faster-msg-' + Date.now()),
-    // ✅ Replace hone par bhi dobara bell/vibration bajegi
+        // ✅ Har message ke liye UNIQUE tag → purane messages replace nahi honge
+    tag: 'faster-msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+    // ✅ Har naye notification pe bell/vibration
     renotify: true
-  };
 
   if (isReplyable) {
     options.actions = [
