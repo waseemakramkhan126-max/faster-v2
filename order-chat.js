@@ -480,8 +480,12 @@ async function triggerOrderPush(text, msgType, fileUrl = null) {
             await discoverOtherPartyFromMessages();
             receiverPhone = otherPartyPhone;
         }
-        // Agar phir bhi receiver nahi mila ya khud ka hi phone hai to push na bhejein
-        if (!receiverPhone || receiverPhone === myPhone) return;
+        
+        // Agar receiver phone nahi mila to screen par popup dikhado
+        if (!receiverPhone || receiverPhone === myPhone) {
+            alert("DEBUG 1: Receiver phone nahi mila! otherPartyPhone = " + otherPartyPhone);
+            return;
+        }
 
         let preview = text || '';
         if (msgType === 'image') preview = '📷 Photo';
@@ -489,7 +493,7 @@ async function triggerOrderPush(text, msgType, fileUrl = null) {
         else if (msgType === 'voice' || msgType === 'audio') preview = '🎤 Voice message';
         else if (msgType === 'document' || msgType === 'file') preview = '📄 Document';
 
-        await _supabase.functions.invoke('send-push-notification', {
+        const { data: pushData, error: pushError } = await _supabase.functions.invoke('send-push-notification', {
             body: {
                 mode: 'order_chat',
                 order_id: orderId,
@@ -499,7 +503,12 @@ async function triggerOrderPush(text, msgType, fileUrl = null) {
                 type: msgType
             }
         });
+
+        // Edge function se jo jawab aaya wo screen par popup me dikhado
+        alert("DEBUG 2 - Function ka Jawab:\n" + JSON.stringify(pushData || pushError, null, 2));
+
     } catch (err) {
+        alert("DEBUG 3 - Error: " + err.message);
         console.warn('Order push trigger failed:', err);
     }
 }
