@@ -472,6 +472,37 @@ function subscribeToChat() {
     }).subscribe();
 }
 
+// 🔥 PUSH NOTIFICATION HELPER
+async function triggerOrderPush(text, msgType, fileUrl = null) {
+    try {
+        let receiverPhone = otherPartyPhone;
+        if (!receiverPhone || receiverPhone === myPhone) {
+            await discoverOtherPartyFromMessages();
+            receiverPhone = otherPartyPhone;
+        }
+        // Agar phir bhi receiver nahi mila ya khud ka hi phone hai to push na bhejein
+        if (!receiverPhone || receiverPhone === myPhone) return;
+
+        let preview = text || '';
+        if (msgType === 'image') preview = '📷 Photo';
+        else if (msgType === 'video') preview = '🎥 Video';
+        else if (msgType === 'voice' || msgType === 'audio') preview = '🎤 Voice message';
+        else if (msgType === 'document' || msgType === 'file') preview = '📄 Document';
+
+        await _supabase.functions.invoke('send-push-notification', {
+            body: {
+                mode: 'order_chat',
+                order_id: orderId,
+                sender_phone: myPhone,
+                receiver_phone: receiverPhone,
+                content: preview,
+                type: msgType
+            }
+        });
+    } catch (err) {
+        console.warn('Order push trigger failed:', err);
+    }
+}
 // =========================================================
 // 8. SEND ORDER CHAT MESSAGE
 // =========================================================
@@ -502,6 +533,9 @@ async function sendMessage(text, fileUrl = null, msgType = 'text') {
     msgInput.style.height = 'auto';
     updateSendVoiceButtonState();
     localStorage.setItem('faster_order_chats_dirty', JSON.stringify({ orderId, lastMessage: text || '', lastType: msgType, sentAt: newMsg.created_at }));
+    
+    // 🔥 PUSH TRIGGER (TEXT MESSAGE)
+    triggerOrderPush(text, msgType, fileUrl);
 }
 
 // =========================================================
@@ -523,15 +557,6 @@ async function uploadChatFile(file) {
     return await uploadToR2(file, "chat-media", { idFolder: "order-" + orderId });
 }
 
-// Upload with progress + local preview
-/**
- * @param {string} text - caption
- * @param {File|Promise<File>} fileOrFilePromise - ya to seedha File, ya ek Promise jo File resolve kare
- *        (jaise canvas.toBlob() wale slow conversion ke liye - taake temp bubble uska wait na kare)
- * @param {string} msgType
- * @param {string|null} instantPreviewUrl - agar diya jaye, temp bubble turant isi se dikhti hai
- *        (file/blob conversion complete hone ka wait kiye bina - "bijli ki speed")
- */
 async function sendMessageWithProgress(text, fileOrFilePromise, msgType, instantPreviewUrl = null) {
     if (!text && !fileOrFilePromise) return;
     messageContainer.querySelector('p.text-gray-400')?.remove();
@@ -571,6 +596,10 @@ async function sendMessageWithProgress(text, fileOrFilePromise, msgType, instant
         if (!cachedMessages.some(item => String(item.id) === String(newMsg.id))) cachedMessages.push(newMsg);
         saveChatCache();
         localStorage.setItem('faster_order_chats_dirty', JSON.stringify({ orderId, lastMessage: text || '', lastType: msgType, sentAt: newMsg.created_at }));
+        
+        // 🔥 PUSH TRIGGER (MEDIA MESSAGE)
+        triggerOrderPush(text, msgType, fileUrl);
+        
     } catch (err) {
         console.error('Order chat upload failed:', err);
         const spinner = tempBubble?.querySelector('.upload-spinner');
@@ -723,7 +752,6 @@ msgInput.addEventListener('input', () => {
     msgInput.style.height = Math.min(msgInput.scrollHeight, 112) + 'px';
 });
 
-// Mic <-> Send button toggle (WhatsApp jaisa) - text likhte hi mic ki jagah send-arrow dikhta hai
 function updateSendVoiceButtonState() {
     const hasText = msgInput.value.trim().length > 0;
     const sendMsgBtnEl = document.getElementById('sendMsgBtn');
@@ -737,7 +765,7 @@ function updateSendVoiceButtonState() {
     }
 }
 msgInput.addEventListener('input', updateSendVoiceButtonState);
-updateSendVoiceButtonState(); // initial state set karo (page load pe)
+updateSendVoiceButtonState();
 
 messageContainer.addEventListener('scroll', () => {
     if (messageContainer.scrollTop === 0 && hasMoreMessages) {
@@ -1111,12 +1139,11 @@ function isWithinEditWindow(createdAt) {
     return (Date.now() - new Date(createdAt).getTime()) < EDIT_WINDOW_MS;
 }
 
-// ---- Action sheet (Edit / Delete) - bubble ko long-press karne pe khulti hai ----
 function showMessageActions(bubble) {
     document.getElementById('msgActionSheet')?.remove();
 
     const msgId = bubble.dataset.msgId;
-    if (!msgId) return; // temp/abhi-upload-ho-rahi message pe action nahi
+    if (!msgId) return;
     const isMe = bubble.classList.contains('bubble-sent');
     const msgType = bubble.dataset.msgType;
     const createdAt = bubble.dataset.createdAt;
@@ -1146,7 +1173,6 @@ function showMessageActions(bubble) {
     document.body.appendChild(sheet);
 }
 
-// ---- Long-press detection on any message bubble ----
 let msgActionLongPressTimer;
 function startMsgActionLongPress(e) {
     const bubble = e.target.closest('.bubble-sent, .bubble-received');
@@ -1163,7 +1189,6 @@ messageContainer.addEventListener('mousedown', startMsgActionLongPress);
 messageContainer.addEventListener('mouseup', cancelMsgActionLongPress);
 messageContainer.addEventListener('mouseleave', cancelMsgActionLongPress);
 
-// ---- Delete single message ----
 async function confirmDeleteMessage(msgId) {
     document.getElementById('msgActionSheet')?.remove();
     if (!confirm('Yeh message delete karna hai?')) return;
@@ -1180,7 +1205,6 @@ async function confirmDeleteMessage(msgId) {
     saveChatCache();
 }
 
-// ---- Edit message (10 minute window ke andar) ----
 function startEditMessage(msgId) {
     document.getElementById('msgActionSheet')?.remove();
     const bubble = messageContainer.querySelector(`[data-msg-id="${msgId}"]`);
@@ -1190,8 +1214,6 @@ function startEditMessage(msgId) {
         return;
     }
 
-    // Raw content cache se lo (DOM se nahi) - warna location-share jaisi messages mein
-    // (jo text ke sath URL bhi rakhti hain) URL data loss ho sakta tha
     const cachedEntry = cachedMessages.find(m => String(m.id) === String(msgId));
     const rawContent = cachedEntry ? cachedEntry.content : (bubble.querySelector('p')?.textContent || '');
 
@@ -1209,7 +1231,7 @@ function showEditingBanner() {
     const banner = document.createElement('div');
     banner.id = 'editingBanner';
     banner.className = 'fixed left-0 right-0 bg-blue-50 border-t border-blue-200 px-4 py-2 flex items-center justify-between z-[9998]';
-    banner.style.bottom = '64px'; // footer ke upar
+    banner.style.bottom = '64px';
     banner.innerHTML = `
         <span class="text-xs font-bold text-[#14508C]"><i class="fas fa-pen mr-1"></i> Editing message</span>
         <i class="fas fa-times text-gray-500 cursor-pointer p-1" onclick="cancelEditingMode()"></i>
@@ -1250,7 +1272,6 @@ async function saveEditedMessage(msgId, newText) {
     saveChatCache();
 }
 
-// ---- Delete ALL messages in this chat ----
 function confirmDeleteAllChat() {
     document.getElementById('headerMenuSheet')?.remove();
     if (!confirm('Poori chat delete karni hai? Yeh wapas nahi ho sakta.')) return;
@@ -1270,7 +1291,6 @@ async function deleteAllChatMessages() {
     localStorage.removeItem(CHAT_CACHE_KEY);
 }
 
-// ---- Header "..." menu (Delete all chat yahan se) ----
 function toggleHeaderMenu() {
     const existing = document.getElementById('headerMenuSheet');
     if (existing) { existing.remove(); return; }
@@ -1289,9 +1309,6 @@ function toggleHeaderMenu() {
     document.body.appendChild(sheet);
 }
 
-
-// Explicit public page API for order-chat.html inline controls.
-// Keep this file independent from chat-room.js.
 Object.assign(window, {
     sendChatMessage,
     handleChatVoice,
