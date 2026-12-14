@@ -941,6 +941,7 @@ html, body {
 /* TEMPORARY HIDE */
 .vendor-section-wrap,
 #promoContainer,
-.mt-4.px-5:has(#promoContainer) {
+.mt-4.px-5:has(#promoContainer),
+.activity-card {
     display: none !important;
 }
