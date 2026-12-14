@@ -480,10 +480,9 @@ async function triggerOrderPush(text, msgType, fileUrl = null) {
             await discoverOtherPartyFromMessages();
             receiverPhone = otherPartyPhone;
         }
-        
-        // Agar receiver phone nahi mila to screen par popup dikhado
+
         if (!receiverPhone || receiverPhone === myPhone) {
-            alert("DEBUG 1: Receiver phone nahi mila! otherPartyPhone = " + otherPartyPhone);
+            console.warn('Push skipped: receiver phone not resolved');
             return;
         }
 
@@ -504,11 +503,9 @@ async function triggerOrderPush(text, msgType, fileUrl = null) {
             }
         });
 
-        // Edge function se jo jawab aaya wo screen par popup me dikhado
-        alert("DEBUG 2 - Function ka Jawab:\n" + JSON.stringify(pushData || pushError, null, 2));
+        console.log('PUSH RESPONSE', pushData, pushError);
 
     } catch (err) {
-        alert("DEBUG 3 - Error: " + err.message);
         console.warn('Order push trigger failed:', err);
     }
 }
@@ -527,9 +524,8 @@ async function sendMessage(text, fileUrl = null, msgType = 'text') {
 
     sendBtn.disabled = false;
     sendBtn.innerHTML = '<i class="fas fa-paper-plane text-sm ml-0.5"></i>';
-    if (error) {
+        if (error) {
         console.error('Order message send error:', error);
-        alert('Message send nahi hua. Internet check karein. ' + (error.message || ''));
         return;
     }
 
@@ -609,11 +605,10 @@ async function sendMessageWithProgress(text, fileOrFilePromise, msgType, instant
         // 🔥 PUSH TRIGGER (MEDIA MESSAGE)
         triggerOrderPush(text, msgType, fileUrl);
         
-    } catch (err) {
+        } catch (err) {
         console.error('Order chat upload failed:', err);
         const spinner = tempBubble?.querySelector('.upload-spinner');
         if (spinner) spinner.innerHTML = '<i class="fas fa-exclamation-circle text-red-500"></i> Failed';
-        alert('Upload/message send nahi hua: ' + (err.message || err));
     }
 
     msgInput.value = '';
