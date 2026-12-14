@@ -340,4 +340,58 @@
       });
     }
   }
+     // =====================================================================
+  // STEP 2: Service worker ko phone bhejo (quick reply ke liye)
+  // ---------------------------------------------------------------------
+  // Service worker me localStorage nahi hota. Isliye page se phone
+  // bhejna zaroori hai taaki jab notification me reply likha jaye to
+  // SW ko pata ho kis phone se bhejna hai.
+  //
+  // Customer app: faster_phone (localStorage)
+  // Rider app:    rider_phone (localStorage)
+  // Dono keys try karo — jo mile wahi bhej do.
+  // =====================================================================
+  function getMyPhone() {
+    try {
+      return (
+        (localStorage.getItem('faster_phone') || '').trim() ||
+        (localStorage.getItem('rider_phone') || '').trim() ||
+        ''
+      );
+    } catch (e) { return ''; }
+  }
+
+  function sendPhoneToSW() {
+    var phone = getMyPhone();
+    if (!phone) return;                    // login nahi hai to skip
+    if (!('serviceWorker' in navigator)) return;
+
+    navigator.serviceWorker.ready.then(function (reg) {
+      var target = reg.active || navigator.serviceWorker.controller;
+      if (target) {
+        target.postMessage({ type: 'SET_PHONE', phone: phone });
+      }
+    }).catch(function () {});
+  }
+
+  // 1) Jab SW page ko control kare
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', sendPhoneToSW);
+  }
+
+  // 2) Page load pe (agar SW pehle se active hai)
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sendPhoneToSW);
+  } else {
+    sendPhoneToSW();
+  }
+
+  // 3) Har 30 second me dobara bhejo (safety — agar SW restart hua to
+  //    uska __myPhone variable reset ho jata hai)
+  setInterval(sendPhoneToSW, 30000);
+
+  // 4) Visibility change pe bhi bhejo (jab user app pe wapas aaye)
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') sendPhoneToSW();
+  });
 })();
