@@ -4,7 +4,7 @@
 //       (2) push notifications + inline quick reply (bina app khole)
 // =========================================================
 
-const CACHE_NAME = 'faster-shell-v3'; // v3 bump kiya taaki naya SW turant update ho
+const CACHE_NAME = 'faster-shell-v4'; // v4 bump kiya taaki naya SW turant update ho
 const SHELL_FILES = [
   './index.html',
   './home.html',
@@ -65,7 +65,7 @@ self.addEventListener('push', (event) => {
 
   const orderId = payload.order_id || payload.conversation_id || null;
 
-  const options = {
+    const options = {
     body: payload.body,
     icon: './icon-192.png',
     badge: './icon-192.png',
@@ -79,7 +79,10 @@ self.addEventListener('push', (event) => {
       toPhone: payload.to_phone || '',
       toCustomerId: payload.to_customer_id || ''
     },
-    tag: 'faster-message'
+    // ✅ Har chat (order/conversation) ke liye alag tag
+    tag: orderId ? ('faster-chat-' + orderId) : ('faster-msg-' + Date.now()),
+    // ✅ Replace hone par bhi dobara bell/vibration bajegi
+    renotify: true
   };
 
   if (isReplyable) {
