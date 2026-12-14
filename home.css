@@ -936,3 +936,11 @@ html, body {
         border-color: #26374a !important;
     }
 }
+
+
+/* TEMPORARY HIDE */
+.vendor-section-wrap,
+#promoContainer,
+.mt-4.px-5:has(#promoContainer) {
+    display: none !important;
+}
