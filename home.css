@@ -942,6 +942,6 @@ html, body {
 .vendor-section-wrap,
 #promoContainer,
 .mt-4.px-5:has(#promoContainer),
-.activity-card {
+.fastride-card {
     display: none !important;
 }
