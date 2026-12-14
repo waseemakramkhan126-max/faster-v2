@@ -17,7 +17,7 @@
     showDelayMs: 1800,              // popup dikhne se pehle delay
     sessionKey: 'faster_install_prompt_dismissed',
     manifestUrl: 'manifest.json',
-    serviceWorkerUrl: './service-worker.js?v=2',
+    serviceWorkerUrl: './service-worker.js?v=6',
     iconUrl: 'icon-192.png'
   };
 
