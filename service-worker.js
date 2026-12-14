@@ -4,7 +4,7 @@
 //       (2) push notifications + inline quick reply (bina app khole)
 // =========================================================
 
-const CACHE_NAME = 'faster-shell-v5'; // v5 bump kiya taaki naya SW turant update ho
+const CACHE_NAME = 'faster-shell-v6'; // v6 (syntax fix + unique tag)
 const SHELL_FILES = [
   './index.html',
   './home.html',
@@ -65,7 +65,7 @@ self.addEventListener('push', (event) => {
 
   const orderId = payload.order_id || payload.conversation_id || null;
 
-    const options = {
+  const options = {
     body: payload.body,
     icon: './icon-192.png',
     badge: './icon-192.png',
@@ -79,10 +79,11 @@ self.addEventListener('push', (event) => {
       toPhone: payload.to_phone || '',
       toCustomerId: payload.to_customer_id || ''
     },
-        // ✅ Har message ke liye UNIQUE tag → purane messages replace nahi honge
+    // ✅ Har message ke liye UNIQUE tag → purane messages replace nahi honge
     tag: 'faster-msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
     // ✅ Har naye notification pe bell/vibration
     renotify: true
+  }; // 👈 YEH `};` MISSING THA, AB FIX HAI
 
   if (isReplyable) {
     options.actions = [
@@ -132,8 +133,6 @@ async function sendQuickReply(notifData, replyText) {
     const SB_URL = 'https://hkabhikizdlbavfkualt.supabase.co';
     const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrYWJoaWtpemRsYmF2Zmt1YWx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0ODgyMjUsImV4cCI6MjA5MjA2NDIyNX0.iMlS6-M1aylW8K915LPYDHOg7qUxwu5GelH_CPHLP2U';
 
-    // Push data me "to_phone" aaya hota hai (jo push receive karne wala hai, wahi reply bhej raha hai)
-    // Fallback: page se sync kiya hua self.__myPhone
     const senderPhone = (notifData.toPhone || self.__myPhone || '').trim();
 
     let endpoint = null;
