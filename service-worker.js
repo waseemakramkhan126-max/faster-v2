@@ -1,10 +1,8 @@
 // =========================================================
-// service-worker.js - Faster App
-// Kaam: (1) offline/fast loading caching
-//       (2) push notifications + inline quick reply (bina app khole)
+// service-worker.js - Faster App (v7 - CSR quick reply support)
 // =========================================================
 
-const CACHE_NAME = 'faster-shell-v6'; // v6 (syntax fix + unique tag)
+const CACHE_NAME = 'faster-shell-v7';
 const SHELL_FILES = [
   './index.html',
   './home.html',
@@ -18,7 +16,6 @@ const SHELL_FILES = [
   './icon-512.png'
 ];
 
-// ---- Install ----
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -30,7 +27,6 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// ---- Activate ----
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -40,7 +36,6 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// ---- Fetch ----
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
@@ -60,7 +55,8 @@ self.addEventListener('push', (event) => {
   } catch (e) {}
 
   const msgType = payload.type || payload.mode || '';
-  const replyableTypes = ['order_chat', 'chat_room', 'quick_reply'];
+  // ✅ csr_chat bhi replyable me add kiya
+  const replyableTypes = ['order_chat', 'chat_room', 'quick_reply', 'csr_chat'];
   const isReplyable = replyableTypes.includes(msgType);
 
   const orderId = payload.order_id || payload.conversation_id || null;
@@ -79,11 +75,9 @@ self.addEventListener('push', (event) => {
       toPhone: payload.to_phone || '',
       toCustomerId: payload.to_customer_id || ''
     },
-    // ✅ Har message ke liye UNIQUE tag → purane messages replace nahi honge
     tag: 'faster-msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
-    // ✅ Har naye notification pe bell/vibration
     renotify: true
-  }; // 👈 YEH `};` MISSING THA, AB FIX HAI
+  };
 
   if (isReplyable) {
     options.actions = [
@@ -107,13 +101,13 @@ self.addEventListener('notificationclick', (event) => {
   const replyText = (event.reply || '').trim();
   const notifData = event.notification.data || {};
 
-  // Case 1: Inline Quick Reply
+  // Inline Quick Reply
   if (action === 'reply' && replyText && notifData.orderId) {
     event.waitUntil(sendQuickReply(notifData, replyText));
     return;
   }
 
-  // Case 2: Normal tap → app kholo
+  // Normal tap -> app kholo
   const targetUrl = notifData.url || './contacts.html';
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
