@@ -745,7 +745,7 @@ html, body {
 /* ===== AI ORDER CARD + STAT CARDS ===== */
 .ai-order-card {
     flex: 1;
-    background: #1e293b;
+    background: #001F3F; /* Navy Blue (aur gehra professional navy: #0A1F44 ya brand navy: #14508C) */
     border-radius: 22px;
     padding: 14px;
     display: flex;
