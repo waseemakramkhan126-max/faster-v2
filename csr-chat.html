@@ -344,13 +344,24 @@
                 status: 'sent'
             }]).select();
 
-            if(error) {
+                        if(error) {
                 console.error("Supabase Insert Error:", error);
                 alert("Message send nahi hua: " + error.message);
                 document.getElementById(`msg-${tempId}`).style.opacity = '0.5';
             } else {
                 document.getElementById(`msg-${tempId}`).parentElement.remove();
                 if(data && data[0]) appendToUI(data[0]);
+
+                // Push notification trigger
+                _supabase.functions.invoke('send-push-notification', {
+                    body: {
+                        mode: 'csr_chat',
+                        room_id: chatRoomId,
+                        sender_id: userPhone,
+                        content: msgText,
+                        type: type
+                    }
+                }).catch(function(err){ console.warn('CSR push:', err); });
             }
         }
 
