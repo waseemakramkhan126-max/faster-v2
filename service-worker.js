@@ -1,8 +1,8 @@
 // =========================================================
-// service-worker.js - Faster App (v8 - Clean & Fixed)
+// service-worker.js - Faster App (v9 - WhatsApp-like clean)
 // =========================================================
 
-const CACHE_NAME = 'faster-shell-v8';
+const CACHE_NAME = 'faster-shell-v9';
 const SHELL_FILES = [
   './index.html',
   './home.html',
@@ -20,7 +20,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(SHELL_FILES).catch(err => {
-        console.warn('Shell files cache warning:', err);
+        console.warn('Shell cache warn:', err);
       });
     })
   );
@@ -43,9 +43,9 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// ---- PUSH NOTIFICATION RECEIVE ----
+// ---- PUSH NOTIFICATION ----
 self.addEventListener('push', (event) => {
-  let payload = { title: 'Faster', body: 'Naya message aaya hai', url: './contacts.html' };
+  let payload = { title: 'Faster', body: 'Naya message aaya hai', url: './home.html' };
   try {
     if (event.data) {
       const parsed = event.data.json();
@@ -62,9 +62,10 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: payload.body,
-    icon: './icon-192.png',
-    badge: './icon-192.png',
+    icon: './icon-192.png',       // Right side full-color Faster logo
+    badge: './badge.png',         // Left gol box white transparent logo
     vibrate: [200, 100, 200],
+    timestamp: Date.now(),        // Sorting/time WhatsApp style
     data: {
       url: payload.url || './home.html',
       orderId: orderId,
@@ -78,6 +79,7 @@ self.addEventListener('push', (event) => {
     renotify: true
   };
 
+  // Sirf Reply button (WhatsApp jaisa single inline reply)
   if (isReplyable) {
     options.actions = [
       {
@@ -92,7 +94,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(payload.title, options));
 });
 
-// ---- NOTIFICATION CLICK / REPLY ----
+// ---- CLICK / REPLY ----
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
@@ -105,7 +107,7 @@ self.addEventListener('notificationclick', (event) => {
     return;
   }
 
-  const targetUrl = notifData.url || './contacts.html';
+  const targetUrl = notifData.url || './home.html';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
@@ -118,7 +120,6 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// ---- QUICK REPLY KO EDGE FUNCTION KO BHEJO ----
 async function sendQuickReply(notifData, replyText) {
   try {
     const SB_URL = 'https://hkabhikizdlbavfkualt.supabase.co';
@@ -158,7 +159,6 @@ async function sendQuickReply(notifData, replyText) {
   }
 }
 
-// ---- PAGE SE PHONE SYNC RECEIVE KARO ----
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SET_PHONE') {
     self.__myPhone = (event.data.phone || '').trim();
