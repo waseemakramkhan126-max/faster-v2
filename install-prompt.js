@@ -12,7 +12,7 @@
     showDelayMs: 1800,
     sessionKey: 'faster_install_prompt_dismissed',
     manifestUrl: 'manifest.json',
-    serviceWorkerUrl: './service-worker.js?v=10', // SW v10 (csr quick reply support)
+    serviceWorkerUrl: './service-worker.js?v=11', 
     iconUrl: 'icon-192.png',
 
     // Supabase (aapke project ke keys)
