@@ -1,8 +1,10 @@
 /* ==========================================================================
-   install-prompt.js — Faster App
+   install-prompt.js — Faster App (v12)
    - Install popup (Android/iPhone/Desktop, sab browsers)
-   - Service Worker ko phone sync
-   - Supabase me install / prompt_shown / uninstall tracking (apna DB, secure)
+   - One-tap Notification permission prompt
+   - Service Worker phone sync
+   - Supabase install tracking
+   - Back-button chain fix for Notification / Link cold-open (Android & iOS)
    ========================================================================== */
 (function () {
   'use strict';
@@ -11,11 +13,11 @@
     showOncePerSession: true,
     showDelayMs: 1800,
     sessionKey: 'faster_install_prompt_dismissed',
+    notifLaterKey: 'faster_notif_prompt_later',
     manifestUrl: 'manifest.json',
-    serviceWorkerUrl: './service-worker.js?v=12', 
+    serviceWorkerUrl: './service-worker.js?v=12',
     iconUrl: 'icon-192.png',
 
-    // Supabase (aapke project ke keys)
     SB_URL: 'https://hkabhikizdlbavfkualt.supabase.co',
     SB_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrYWJoaWtpemRsYmF2Zmt1YWx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0ODgyMjUsImV4cCI6MjA5MjA2NDIyNX0.iMlS6-M1aylW8K915LPYDHOg7qUxwu5GelH_CPHLP2U'
   };
@@ -56,11 +58,10 @@
     } catch (e) { return ''; }
   }
 
-  // ---------- SUPABASE TRACKING (REST fetch — koi extra library nahi) ----------
+  // ---------- SUPABASE TRACKING ----------
   var _lastTrack = {};
   function trackInstallEvent(eventType) {
     try {
-      // Ek session me same event baar-baar na jaye
       var key = eventType + ':' + (isStandalone() ? 'standalone' : 'browser');
       if (_lastTrack[key]) return;
       _lastTrack[key] = true;
@@ -105,31 +106,24 @@
       .catch(function () {});
   }
 
-  // ---------- Uninstall detection (Android Chrome reliable) ----------
+  // ---------- Uninstall detection ----------
   function checkUninstallStatus() {
     try {
       var wasInstalled = localStorage.getItem('faster_pwa_installed') === '1';
-
       if (isStandalone()) {
-        // App installed mode me khuli hai -> mark installed
         localStorage.setItem('faster_pwa_installed', '1');
         trackInstallEvent('install');
         return;
       }
-
-      if (!wasInstalled) return; // Pehle installed tha hi nahi to uninstall ka sawaal nahi
-
-      // Browser tab me khula hai jabki pehle installed tha
+      if (!wasInstalled) return;
       if (navigator.getInstalledRelatedApps) {
         navigator.getInstalledRelatedApps().then(function (apps) {
           if (!apps || apps.length === 0) {
-            // Confirm uninstall ho gaya
             trackInstallEvent('uninstall');
             localStorage.removeItem('faster_pwa_installed');
           }
         }).catch(function () {});
       }
-      // iOS/Desktop par getInstalledRelatedApps nahi hota -> false uninstall track nahi karte
     } catch (e) {}
   }
 
@@ -142,6 +136,14 @@
   var installInProgress = false;
   var prevOverflow = '';
 
+  var notifPromptActive = false;
+  var notifUiBuilt = false;
+  var notifOverlay = null;
+  var notifDoneCb = null;
+  var prevNotifOverflow = '';
+  var installPromptPending = false;
+  var promptsFlowStarted = false;
+
   if (isStandalone()) { installed = true; }
   else if (navigator.getInstalledRelatedApps) {
     navigator.getInstalledRelatedApps().then(function (apps) {
@@ -153,63 +155,171 @@
   ensureServiceWorker();
   checkUninstallStatus();
 
-  if (CONFIG.showOncePerSession && sessionDismissed()) { /* popup skip, par sync/track chalu rahe */ }
-  else { schedulePopup(); }
-
-  // ---------- Events ----------
-  window.addEventListener('beforeinstallprompt', function (event) {
-    event.preventDefault();
-    deferredPrompt = event;
-    trackInstallEvent('prompt_shown');
-    if (!popupVisible && !installed) showPopup();
-  });
-
-  window.addEventListener('appinstalled', function () {
-    installed = true;
-    localStorage.setItem('faster_pwa_installed', '1');
-    trackInstallEvent('install');
-    hidePopup();
-    markSessionDismissed();
-  });
-
-  function schedulePopup() {
-    if (installed) return;
-    if (CONFIG.showOncePerSession && sessionDismissed()) return;
-    if (isOAuthCallback()) return;
-    setTimeout(function () { if (!installed && !popupVisible) showPopup(); }, CONFIG.showDelayMs);
+  // ---------- Push module loader ----------
+  function ensurePushModule(cb) {
+    if (window.FasterPush) { cb && cb(true); return; }
+    var existing = document.querySelector('script[data-faster-fcm]');
+    if (existing) {
+      existing.addEventListener('load', function () { cb && cb(!!window.FasterPush); }, { once: true });
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = './fcm-init.js?v=12';
+    s.setAttribute('data-faster-fcm', '1');
+    s.onload = function () { cb && cb(!!window.FasterPush); };
+    s.onerror = function () { cb && cb(false); };
+    document.head.appendChild(s);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
-      if (!(CONFIG.showOncePerSession && sessionDismissed())) schedulePopup();
+  // ---------- Notification prompt UI ----------
+  function injectNotifStyles() {
+    if (document.getElementById('faster-notif-style')) return;
+    var style = document.createElement('style');
+    style.id = 'faster-notif-style';
+    style.textContent = `
+      #faster-notif-overlay { position: fixed; inset: 0; z-index: 2147483002; background: rgba(15,23,42,.55); display: flex; align-items: flex-end; justify-content: center; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+      @media (min-width: 640px) { #faster-notif-overlay { align-items: center; } #faster-notif-card { border-radius: 24px; margin: 16px; } }
+      #faster-notif-card { width: 100%; max-width: 440px; background: #fff; color: #0f172a; border-radius: 24px 24px 0 0; padding: 24px 20px calc(20px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(0,0,0,.18); text-align: center; }
+      #faster-notif-bell { width: 58px; height: 58px; border-radius: 50%; background: #E0F4F9; color: #2CA9C9; display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto 12px; }
+      #faster-notif-title { font-size: 19px; font-weight: 800; margin: 0 0 6px; }
+      #faster-notif-sub { font-size: 13.5px; line-height: 1.5; color: #475569; margin: 0 0 20px; }
+      #faster-notif-allow { width: 100%; border: 0; border-radius: 14px; padding: 14px; background: #2CA9C9; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+      #faster-notif-later { background: transparent; border: 0; color: #64748b; font-size: 12.5px; font-weight: 700; padding: 10px; margin-top: 6px; cursor: pointer; }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function buildNotifUI() {
+    if (notifUiBuilt) return;
+    notifUiBuilt = true;
+    injectNotifStyles();
+    notifOverlay = document.createElement('div');
+    notifOverlay.id = 'faster-notif-overlay';
+    notifOverlay.setAttribute('role', 'dialog');
+    notifOverlay.setAttribute('aria-modal', 'true');
+    notifOverlay.innerHTML = `
+      <div id="faster-notif-card">
+        <div id="faster-notif-bell">🔔</div>
+        <h2 id="faster-notif-title">Notifications On Karein</h2>
+        <p id="faster-notif-sub">Order updates, rider messages aur customer support replies ke notifications turant paane ke liye Allow dabayein.</p>
+        <button id="faster-notif-allow" type="button">Allow Notifications</button>
+        <button id="faster-notif-later" type="button">Not Now</button>
+      </div>
+    `;
+    document.body.appendChild(notifOverlay);
+
+    var allowBtn = notifOverlay.querySelector('#faster-notif-allow');
+    var laterBtn = notifOverlay.querySelector('#faster-notif-later');
+
+    allowBtn.addEventListener('click', function () {
+      allowBtn.disabled = true;
+      allowBtn.textContent = 'Enabling...';
+
+      if (typeof Notification === 'undefined' || !Notification.requestPermission) {
+        finishNotifPrompt();
+        return;
+      }
+
+      Notification.requestPermission().then(function (perm) {
+        finishNotifPrompt();
+        if (perm === 'granted') {
+          ensurePushModule(function () {
+            if (window.FasterPush && window.FasterPush.init) window.FasterPush.init(false);
+          });
+        }
+      }).catch(function () {
+        finishNotifPrompt();
+      });
     });
-  } else {
-    if (!(CONFIG.showOncePerSession && sessionDismissed())) schedulePopup();
+
+    laterBtn.addEventListener('click', function () {
+      try { sessionStorage.setItem(CONFIG.notifLaterKey, '1'); } catch (e) {}
+      finishNotifPrompt();
+    });
   }
 
-  // ---------- UI ----------
+  function showNotifPrompt(doneCb) {
+    if (!document.body) {
+      document.addEventListener('DOMContentLoaded', function () { showNotifPrompt(doneCb); }, { once: true });
+      return;
+    }
+    buildNotifUI();
+    notifDoneCb = doneCb;
+    notifPromptActive = true;
+    prevNotifOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    notifOverlay.style.display = 'flex';
+  }
+
+  function finishNotifPrompt() {
+    notifPromptActive = false;
+    if (notifOverlay) {
+      notifOverlay.style.display = 'none';
+      if (notifOverlay.parentNode) notifOverlay.parentNode.removeChild(notifOverlay);
+    }
+    notifOverlay = null;
+    notifUiBuilt = false;
+    document.documentElement.style.overflow = prevNotifOverflow;
+    var cb = notifDoneCb;
+    notifDoneCb = null;
+    if (cb) cb();
+  }
+
+  function maybeShowNotificationPrompt(done) {
+    var finished = false;
+    function finishOnce() {
+      if (finished) return;
+      finished = true;
+      if (done) done();
+    }
+
+    try {
+      if (!getCustomerId() && !getMyPhone()) { finishOnce(); return; }
+      if (typeof Notification === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+        finishOnce(); return;
+      }
+
+      // iPhone browser tab me Web Push nahi hota — pehle install karna hoga
+      if (isIOS() && !isStandalone()) { finishOnce(); return; }
+
+      if (Notification.permission === 'granted') {
+        ensurePushModule(function () {
+          if (window.FasterPush && window.FasterPush.init) window.FasterPush.init(false);
+        });
+        finishOnce();
+        return;
+      }
+
+      if (Notification.permission === 'denied') { finishOnce(); return; }
+
+      try {
+        if (sessionStorage.getItem(CONFIG.notifLaterKey) === '1') { finishOnce(); return; }
+      } catch (e) {}
+
+      showNotifPrompt(finishOnce);
+    } catch (e) {
+      finishOnce();
+    }
+  }
+
+  // ---------- Install popup UI ----------
   function injectStyles() {
     if (document.getElementById('faster-install-style')) return;
     var style = document.createElement('style');
     style.id = 'faster-install-style';
     style.textContent = `
-      #faster-install-overlay { position: fixed; inset: 0; z-index: 2147483000; background: rgba(15,23,42,.58); display: flex; align-items: flex-end; justify-content: center; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; animation: faster-install-fade .2s ease-out; }
-      @keyframes faster-install-fade { from { opacity:0 } to { opacity:1 } }
-      @keyframes faster-install-slide { from { transform: translateY(100%) } to { transform: translateY(0) } }
+      #faster-install-overlay { position: fixed; inset: 0; z-index: 2147483001; background: rgba(15,23,42,.58); display: flex; align-items: flex-end; justify-content: center; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
       @media (min-width: 640px) { #faster-install-overlay { align-items: center; } #faster-install-card { border-radius: 24px; margin: 16px; } }
-      #faster-install-card { width: 100%; max-width: 440px; background: #fff; color: #0f172a; border-radius: 24px 24px 0 0; padding: 24px 20px calc(20px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(0,0,0,.18); animation: faster-install-slide .28s cubic-bezier(.22,1,.36,1); box-sizing: border-box; text-align: center; }
+      #faster-install-card { width: 100%; max-width: 440px; background: #fff; color: #0f172a; border-radius: 24px 24px 0 0; padding: 24px 20px calc(20px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(0,0,0,.18); text-align: center; }
       #faster-install-icon { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; margin: 0 auto 12px; display: block; box-shadow: 0 6px 16px rgba(20,80,140,.25); }
-      #faster-install-title { font-size: 19px; font-weight: 800; margin: 0 0 6px; line-height: 1.25; }
+      #faster-install-title { font-size: 19px; font-weight: 800; margin: 0 0 6px; }
       #faster-install-subtitle { font-size: 13.5px; line-height: 1.5; color: #475569; margin: 0 0 20px; }
       #faster-install-actions { display: flex; gap: 10px; }
-      #faster-install-actions button { flex: 1; border: 0; border-radius: 14px; padding: 13px 12px; font-size: 14.5px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, opacity .12s ease; }
-      #faster-install-actions button:active { transform: scale(.97); }
+      #faster-install-actions button { flex: 1; border: 0; border-radius: 14px; padding: 13px 12px; font-size: 14.5px; font-weight: 800; cursor: pointer; }
       #faster-install-deny { background: #f1f5f9; color: #475569; }
       #faster-install-accept { background: #14508C; color: #fff; }
       #faster-install-close { margin-top: 12px; background: transparent; border: 0; color: #64748b; font-size: 13px; font-weight: 700; padding: 8px 12px; cursor: pointer; }
       #faster-install-instructions { text-align: left; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; margin: 0 0 16px; font-size: 13px; line-height: 1.55; color: #334155; }
-      #faster-install-instructions b { color: #0f172a; }
-      @media (prefers-reduced-motion: reduce) { #faster-install-overlay, #faster-install-card { animation: none !important; } }
     `;
     document.head.appendChild(style);
   }
@@ -220,8 +330,6 @@
     injectStyles();
     overlay = document.createElement('div');
     overlay.id = 'faster-install-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
     overlay.innerHTML = `
       <div id="faster-install-card">
         <img id="faster-install-icon" src="${CONFIG.iconUrl}" alt="Faster App" onerror="this.style.display='none'">
@@ -239,7 +347,7 @@
   }
 
   function showPopup() {
-    if (installed || popupVisible) return;
+    if (installed || popupVisible || notifPromptActive) return;
     if (CONFIG.showOncePerSession && sessionDismissed()) return;
     if (!document.body) { document.addEventListener('DOMContentLoaded', showPopup, { once: true }); return; }
     buildUI();
@@ -294,7 +402,60 @@
     if (closeBtn) closeBtn.addEventListener('click', function () { markSessionDismissed(); hidePopup(); });
   }
 
-  // ---------- STEP 2: Service Worker ko phone sync ----------
+  function schedulePopup() {
+    if (installed) return;
+    if (notifPromptActive) { installPromptPending = true; return; }
+    if (CONFIG.showOncePerSession && sessionDismissed()) return;
+    if (isOAuthCallback()) return;
+    setTimeout(function () {
+      if (!installed && !popupVisible && !notifPromptActive) showPopup();
+    }, CONFIG.showDelayMs);
+  }
+
+  function startPromptsFlow() {
+    if (promptsFlowStarted) return;
+    promptsFlowStarted = true;
+
+    maybeShowNotificationPrompt(function () {
+      if (installPromptPending && deferredPrompt && !installed && !popupVisible && !(CONFIG.showOncePerSession && sessionDismissed())) {
+        installPromptPending = false;
+        showPopup();
+        return;
+      }
+      if (!(CONFIG.showOncePerSession && sessionDismissed())) {
+        schedulePopup();
+      }
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferredPrompt = event;
+    trackInstallEvent('prompt_shown');
+    if (notifPromptActive) {
+      installPromptPending = true;
+      return;
+    }
+    if (!popupVisible && !installed && !(CONFIG.showOncePerSession && sessionDismissed())) {
+      showPopup();
+    }
+  });
+
+  window.addEventListener('appinstalled', function () {
+    installed = true;
+    localStorage.setItem('faster_pwa_installed', '1');
+    trackInstallEvent('install');
+    hidePopup();
+    markSessionDismissed();
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startPromptsFlow);
+  } else {
+    startPromptsFlow();
+  }
+
+  // ---------- Service Worker phone sync ----------
   function sendPhoneToSW() {
     var phone = getMyPhone();
     if (!phone) return;
@@ -317,8 +478,8 @@
     if (document.visibilityState === 'visible') sendPhoneToSW();
   });
 
-       // =====================================================================
-  // PWA Notification Back-Button Chain Fix (v12 - Android & iOS)
+  // =====================================================================
+  // Back-Button Chain Fix (Android & iPhone, Notification + Link cold-open)
   // order-chat.html  -> active-orders.html -> home.html -> app closed
   // csr-chat.html    -> home.html -> app closed
   // chat-room.html   -> contacts.html -> home.html -> app closed
@@ -329,9 +490,6 @@
     var fromNotif = params.get('fromNotif') === '1';
     var coldChain = params.get('coldChain') === '1';
     var redirectTo = params.get('redirectTo') || '';
-    var isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.navigator.standalone === true;
 
     function getCleanUrl() {
       var p = new URLSearchParams(window.location.search || '');
@@ -367,7 +525,6 @@
       if (path.indexOf(k) !== -1) { matchedKey = k; break; }
     }
 
-    // Intermediate page opened with redirectTo -> push destination and keep intermediate behind
     if (redirectTo) {
       try {
         var dest = decodeURIComponent(redirectTo);
@@ -380,7 +537,6 @@
       return;
     }
 
-    // Non-chain page (home.html etc.)
     if (!matchedKey) {
       if ((fromNotif || coldChain) && window.history.replaceState) {
         try { window.history.replaceState(null, '', getCleanUrl()); } catch (e) {}
@@ -391,13 +547,12 @@
     var ref = (document.referrer || '').toLowerCase();
     var isColdOpen = coldChain || !ref || window.history.length <= 1;
 
-    if (!fromNotif && !(isStandalone && isColdOpen)) {
-      return;
-    }
+    // Link open (browser tab) aur Notification cold open dono par apply karo
+    if (!fromNotif && !isColdOpen) return;
 
     var targetBack = backMap[matchedKey];
 
-    // In-app navigation from existing PWA window (referrer present)
+    // In-app navigation from notification when PWA already open
     if (fromNotif && !isColdOpen) {
       try { window.history.replaceState(null, '', getCleanUrl()); } catch (e) {}
 
@@ -428,7 +583,7 @@
       return;
     }
 
-    // Cold open from notification: guard pushState taaki hardware back app close na kare
+    // Cold open (Notification ya direct Link) — back guard lagao
     try {
       window.history.replaceState({ __fasterBackTarget: targetBack }, '', getCleanUrl());
       window.history.pushState({ __fasterGuard: true }, '', getCleanUrl());
@@ -449,4 +604,4 @@
     }
   })();
 
-})(); // <-- Main IIFE ka closing (ye 2nd `})();` zaroor hona chahiye)
+})();
