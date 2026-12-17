@@ -12,7 +12,7 @@
     showDelayMs: 1800,
     sessionKey: 'faster_install_prompt_dismissed',
     manifestUrl: 'manifest.json',
-    serviceWorkerUrl: './service-worker.js?v=11', 
+    serviceWorkerUrl: './service-worker.js?v=12', 
     iconUrl: 'icon-192.png',
 
     // Supabase (aapke project ke keys)
@@ -317,56 +317,136 @@
     if (document.visibilityState === 'visible') sendPhoneToSW();
   });
 
-     // =====================================================================
-  // PWA Notification Back-Button Chain Fix
+       // =====================================================================
+  // PWA Notification Back-Button Chain Fix (v12 - Android & iOS)
   // order-chat.html  -> active-orders.html -> home.html -> app closed
   // csr-chat.html    -> home.html -> app closed
   // chat-room.html   -> contacts.html -> home.html -> app closed
   // =====================================================================
   (function setupPwaBackChain() {
-    // Back dabane par seeded entry mile to real page load karo
-    window.addEventListener('popstate', function (ev) {
-      if (ev.state && ev.state.__pwaSeedBack) {
-        window.location.replace(ev.state.__pwaSeedBack);
-      }
-    });
-
-    // Sirf cold open (jab history me 1 hi entry ho) par seed karo
-    if (window.history.length > 1) return;
-
     var path = (window.location.pathname || '').toLowerCase();
-    var currentFullUrl =
-      window.location.pathname +
-      (window.location.search || '') +
-      (window.location.hash || '');
-    var chain = null;
+    var params = new URLSearchParams(window.location.search || '');
+    var fromNotif = params.get('fromNotif') === '1';
+    var coldChain = params.get('coldChain') === '1';
+    var redirectTo = params.get('redirectTo') || '';
+    var isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
 
-    if (path.indexOf('order-chat.html') !== -1) {
-      chain = ['./home.html', './active-orders.html'];
-    } else if (path.indexOf('csr-chat.html') !== -1) {
-      chain = ['./home.html'];
-    } else if (path.indexOf('chat-room.html') !== -1) {
-      chain = ['./home.html', './contacts.html'];
-    } else {
-      return; // baaki pages par normal behaviour
+    function getCleanUrl() {
+      var p = new URLSearchParams(window.location.search || '');
+      p.delete('fromNotif');
+      p.delete('redirectTo');
+      p.delete('coldChain');
+      var qs = p.toString();
+      return window.location.pathname + (qs ? '?' + qs : '') + (window.location.hash || '');
     }
 
-    try {
-      // Sabse purana ancestor (home.html) base entry banega
-      window.history.replaceState({ __pwaSeedBack: chain[0] }, '', chain[0]);
+    function interceptHeaderBack() {
+      if (window.__fasterHeaderBackDone) return;
+      window.__fasterHeaderBackDone = true;
+      document.addEventListener('click', function (e) {
+        var el = e.target.closest('.fa-arrow-left, .fa-chevron-left, .fa-angle-left');
+        if (!el) return;
+        e.preventDefault();
+        e.stopPropagation();
+        window.history.back();
+      }, true);
+    }
 
-      // Beech ke ancestors push karo
-      for (var i = 1; i < chain.length; i++) {
-        window.history.pushState({ __pwaSeedBack: chain[i] }, '', chain[i]);
+    var backMap = {
+      'order-chat.html': './active-orders.html',
+      'active-orders.html': './home.html',
+      'csr-chat.html': './home.html',
+      'chat-room.html': './contacts.html',
+      'contacts.html': './home.html'
+    };
+
+    var matchedKey = null;
+    for (var k in backMap) {
+      if (path.indexOf(k) !== -1) { matchedKey = k; break; }
+    }
+
+    // Intermediate page opened with redirectTo -> push destination and keep intermediate behind
+    if (redirectTo) {
+      try {
+        var dest = decodeURIComponent(redirectTo);
+        if (!/[?&]fromNotif=1/.test(dest)) {
+          dest += (dest.indexOf('?') === -1 ? '?' : '&') + 'fromNotif=1';
+        }
+        window.history.replaceState(null, '', getCleanUrl());
+        window.location.href = dest;
+      } catch (e) {}
+      return;
+    }
+
+    // Non-chain page (home.html etc.)
+    if (!matchedKey) {
+      if ((fromNotif || coldChain) && window.history.replaceState) {
+        try { window.history.replaceState(null, '', getCleanUrl()); } catch (e) {}
+      }
+      return;
+    }
+
+    var ref = (document.referrer || '').toLowerCase();
+    var isColdOpen = coldChain || !ref || window.history.length <= 1;
+
+    if (!fromNotif && !(isStandalone && isColdOpen)) {
+      return;
+    }
+
+    var targetBack = backMap[matchedKey];
+
+    // In-app navigation from existing PWA window (referrer present)
+    if (fromNotif && !isColdOpen) {
+      try { window.history.replaceState(null, '', getCleanUrl()); } catch (e) {}
+
+      var targetParentName = targetBack.replace('./', '').toLowerCase();
+      if (ref.indexOf(targetParentName) !== -1) {
+        interceptHeaderBack();
+        return;
       }
 
-      // Current page ko sabse upar push karo
-      window.history.pushState({ __pwaCurrent: true }, '', currentFullUrl);
+      if (matchedKey === 'order-chat.html' && ref.indexOf('active-orders.html') === -1) {
+        window.location.replace('./active-orders.html?fromNotif=1&redirectTo=' + encodeURIComponent(getCleanUrl()));
+        return;
+      }
+      if (matchedKey === 'chat-room.html' && ref.indexOf('contacts.html') === -1) {
+        window.location.replace('./contacts.html?fromNotif=1&redirectTo=' + encodeURIComponent(getCleanUrl()));
+        return;
+      }
+      if (matchedKey === 'csr-chat.html' && ref.indexOf('home.html') === -1) {
+        window.location.replace('./home.html?fromNotif=1&redirectTo=' + encodeURIComponent(getCleanUrl()));
+        return;
+      }
+      if ((matchedKey === 'active-orders.html' || matchedKey === 'contacts.html') && ref.indexOf('home.html') === -1) {
+        window.location.replace('./home.html?fromNotif=1&redirectTo=' + encodeURIComponent(getCleanUrl()));
+        return;
+      }
 
-            console.log('[PWA-BACK-FIX] Seeded chain:', path, chain);
-    } catch (e) {
-      console.warn('[PWA-BACK-FIX] Seed failed:', e);
+      interceptHeaderBack();
+      return;
     }
-  })();   // 👈 setupPwaBackChain band kiya
 
-})();     // 👈 main (function () {) band kiya (YE MISSING THA)
+    // Cold open from notification: guard pushState taaki hardware back app close na kare
+    try {
+      window.history.replaceState({ __fasterBackTarget: targetBack }, '', getCleanUrl());
+      window.history.pushState({ __fasterGuard: true }, '', getCleanUrl());
+
+      window.addEventListener('popstate', function onPop(ev) {
+        if (ev.state && ev.state.__fasterBackTarget) {
+          var nextUrl = ev.state.__fasterBackTarget;
+          window.removeEventListener('popstate', onPop);
+          var sep = nextUrl.indexOf('?') === -1 ? '?' : '&';
+          window.location.replace(nextUrl + sep + 'fromNotif=1&coldChain=1');
+        }
+      });
+
+      interceptHeaderBack();
+      console.log('[PWA-BACK-FIX] Cold-open guard active. Target:', targetBack);
+    } catch (e) {
+      console.warn('[PWA-BACK-FIX] Guard failed:', e);
+    }
+  })();
+
+})(); // <-- Main IIFE ka closing (ye 2nd `})();` zaroor hona chahiye)
