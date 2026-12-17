@@ -12,7 +12,7 @@
     showDelayMs: 1800,
     sessionKey: 'faster_install_prompt_dismissed',
     manifestUrl: 'manifest.json',
-    serviceWorkerUrl: './service-worker.js?v=9', // SW v9 (csr quick reply support)
+    serviceWorkerUrl: './service-worker.js?v=10', // SW v10 (csr quick reply support)
     iconUrl: 'icon-192.png',
 
     // Supabase (aapke project ke keys)
@@ -316,5 +316,56 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') sendPhoneToSW();
   });
+
+     // =====================================================================
+  // PWA Notification Back-Button Chain Fix
+  // order-chat.html  -> active-orders.html -> home.html -> app closed
+  // csr-chat.html    -> home.html -> app closed
+  // chat-room.html   -> contacts.html -> home.html -> app closed
+  // =====================================================================
+  (function setupPwaBackChain() {
+    // Back dabane par seeded entry mile to real page load karo
+    window.addEventListener('popstate', function (ev) {
+      if (ev.state && ev.state.__pwaSeedBack) {
+        window.location.replace(ev.state.__pwaSeedBack);
+      }
+    });
+
+    // Sirf cold open (jab history me 1 hi entry ho) par seed karo
+    if (window.history.length > 1) return;
+
+    var path = (window.location.pathname || '').toLowerCase();
+    var currentFullUrl =
+      window.location.pathname +
+      (window.location.search || '') +
+      (window.location.hash || '');
+    var chain = null;
+
+    if (path.indexOf('order-chat.html') !== -1) {
+      chain = ['./home.html', './active-orders.html'];
+    } else if (path.indexOf('csr-chat.html') !== -1) {
+      chain = ['./home.html'];
+    } else if (path.indexOf('chat-room.html') !== -1) {
+      chain = ['./home.html', './contacts.html'];
+    } else {
+      return; // baaki pages par normal behaviour
+    }
+
+    try {
+      // Sabse purana ancestor (home.html) base entry banega
+      window.history.replaceState({ __pwaSeedBack: chain[0] }, '', chain[0]);
+
+      // Beech ke ancestors push karo
+      for (var i = 1; i < chain.length; i++) {
+        window.history.pushState({ __pwaSeedBack: chain[i] }, '', chain[i]);
+      }
+
+      // Current page ko sabse upar push karo
+      window.history.pushState({ __pwaCurrent: true }, '', currentFullUrl);
+
+      console.log('[PWA-BACK-FIX] Seeded chain:', path, chain);
+    } catch (e) {
+      console.warn('[PWA-BACK-FIX] Seed failed:', e);
+    }
 
 })();
