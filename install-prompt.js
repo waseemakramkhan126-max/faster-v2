@@ -363,9 +363,10 @@
       // Current page ko sabse upar push karo
       window.history.pushState({ __pwaCurrent: true }, '', currentFullUrl);
 
-      console.log('[PWA-BACK-FIX] Seeded chain:', path, chain);
+            console.log('[PWA-BACK-FIX] Seeded chain:', path, chain);
     } catch (e) {
       console.warn('[PWA-BACK-FIX] Seed failed:', e);
     }
+  })();   // 👈 setupPwaBackChain band kiya
 
-})();
+})();     // 👈 main (function () {) band kiya (YE MISSING THA)
