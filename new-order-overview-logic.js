@@ -746,21 +746,22 @@ if (isGuest) {
         }
 
         // 4. Order insert karo — customer_id GUARANTEED
-        const { error } = await _supabase.from('orders').insert([{
-            customer_phone: guestPhoneForOrder, 
-            customer_id: finalCustomerId || null,
-            customer_name: name, 
-            delivery_address: addr, 
-            area: realDBAreaName, 
-            order_details: currentExtractedSummary, 
-            image_url: imgURLs, 
-            video_url: vidURLs, 
-            voice_url: vceURLs, 
-            doc_url: docURLs, 
-            status: finalStatus, 
-            scheduled_at: scheduledAtValue, 
-            dc_amount: finalFee 
-        }]);
+        const { error } = await _supabase.from('orders').insert([{ 
+    customer_phone: guestPhoneForOrder, 
+    customer_id: finalCustomerId || null, 
+    customer_name: name, 
+    delivery_address: addr, 
+    area: realDBAreaName, 
+    order_details: currentExtractedSummary, 
+    image_url: imgURLs, 
+    video_url: vidURLs, 
+    voice_url: vceURLs, 
+    doc_url: docURLs, 
+    status: finalStatus, 
+    scheduled_at: scheduledAtValue, 
+    dc_amount: finalFee,
+    order_source: localStorage.getItem('faster_order_source') || 'web'
+}]);
         
                 if(error) throw error;
         
