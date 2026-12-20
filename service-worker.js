@@ -2,7 +2,7 @@
 // service-worker.js - Faster App (v9 - WhatsApp-like clean)
 // =========================================================
 
-const CACHE_NAME = 'faster-shell-v12';
+const CACHE_NAME = 'faster-shell-v13';
 const SHELL_FILES = [
   './index.html',
   './home.html',
