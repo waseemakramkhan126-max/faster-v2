@@ -42,6 +42,9 @@ if (jidParam) {
     localStorage.setItem('faster_phone', jidParam);
     sessionStorage.setItem('faster_phone_from_link', 'true');
     userPhone = jidParam;
+    // Order source detect karo: WhatsApp button se aaya (src=wa) ya direct webapp
+const srcParam = urlParams.get('src');
+    localStorage.setItem('faster_order_source', srcParam === 'wa' ? 'wa' : 'web');
 }
 
 let customerId = localStorage.getItem('faster_customer_id') || ''; // ✅ Fixed: Changed const to let
