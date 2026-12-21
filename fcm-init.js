@@ -1,5 +1,5 @@
 // =========================================================
-// fcm-init.js - Faster Push Notification Setup (v14)
+// fcm-init.js - Faster Push Notification Setup (v15)
 // =========================================================
 (function () {
   'use strict';
@@ -126,7 +126,7 @@
 
   onReady(() => {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./service-worker.js?v=14')
+      navigator.serviceWorker.register('./service-worker.js?v=15')
         .catch(err => console.error('Service worker register nahi hua:', err));
     }
 
