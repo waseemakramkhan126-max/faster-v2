@@ -1,5 +1,5 @@
 /* ==========================================================================
-   install-prompt.js — Faster App (v16)
+   install-prompt.js — Faster App (v17)
    - Install popup (Android/iPhone/Desktop, sab browsers)
    - One-tap Notification permission prompt
    - Service Worker phone sync
@@ -15,7 +15,7 @@
     sessionKey: 'faster_install_prompt_dismissed',
     notifLaterKey: 'faster_notif_prompt_later',
     manifestUrl: 'manifest.json',
-    serviceWorkerUrl: './service-worker.js?v=16',
+    serviceWorkerUrl: './service-worker.js?v=17',
     iconUrl: 'icon-192.png',
 
     SB_URL: 'https://hkabhikizdlbavfkualt.supabase.co',
@@ -58,10 +58,25 @@
     } catch (e) { return ''; }
   }
 
-  // ---------- SUPABASE TRACKING ----------
+    // ---------- SUPABASE TRACKING (Duplicate-proof, localStorage backed) ----------
   var _lastTrack = {};
+
+  function getTrackKey(eventType) {
+    var uid = getCustomerId() || getMyPhone() || 'guest';
+    return 'faster_tracked_' + eventType + '_' + uid;
+  }
+
   function trackInstallEvent(eventType) {
     try {
+      var uidKey = getTrackKey(eventType);
+
+      // install aur prompt_shown sirf ek baar track karo per customer
+      if (eventType === 'install' || eventType === 'prompt_shown') {
+        if (localStorage.getItem(uidKey) === '1') {
+          return; // Pehle hi track ho chuka hai
+        }
+      }
+
       var key = eventType + ':' + (isStandalone() ? 'standalone' : 'browser');
       if (_lastTrack[key]) return;
       _lastTrack[key] = true;
@@ -85,8 +100,15 @@
         },
         body: JSON.stringify(body)
       }).then(function (r) {
-        if (!r.ok) console.warn('[install-track] failed:', r.status);
-        else console.log('[install-track]', eventType, platform);
+        if (!r.ok) {
+          console.warn('[install-track] failed:', r.status);
+        } else {
+          console.log('[install-track]', eventType, platform);
+          // Success par localStorage me mark karo
+          if (eventType === 'install' || eventType === 'prompt_shown') {
+            localStorage.setItem(uidKey, '1');
+          }
+        }
       }).catch(function (e) { console.warn('[install-track] err:', e); });
     } catch (e) { console.warn('[install-track] exception:', e); }
   }
@@ -117,10 +139,17 @@
       }
       if (!wasInstalled) return;
       if (navigator.getInstalledRelatedApps) {
-        navigator.getInstalledRelatedApps().then(function (apps) {
+                navigator.getInstalledRelatedApps().then(function (apps) {
           if (!apps || apps.length === 0) {
+            // Confirm uninstall ho gaya
             trackInstallEvent('uninstall');
             localStorage.removeItem('faster_pwa_installed');
+            // Reset install/prompt flags taaki dobara install par naya event track ho
+            try {
+              var uid = getCustomerId() || getMyPhone() || 'guest';
+              localStorage.removeItem('faster_tracked_install_' + uid);
+              localStorage.removeItem('faster_tracked_prompt_shown_' + uid);
+            } catch (e) {}
           }
         }).catch(function () {});
       }
