@@ -1,5 +1,5 @@
 /* ==========================================================================
-   install-prompt.js — Faster App (v13)
+   install-prompt.js — Faster App (v14)
    - Install popup (Android/iPhone/Desktop, sab browsers)
    - One-tap Notification permission prompt
    - Service Worker phone sync
@@ -15,7 +15,7 @@
     sessionKey: 'faster_install_prompt_dismissed',
     notifLaterKey: 'faster_notif_prompt_later',
     manifestUrl: 'manifest.json',
-    serviceWorkerUrl: './service-worker.js?v=13',
+    serviceWorkerUrl: './service-worker.js?v=14',
     iconUrl: 'icon-192.png',
 
     SB_URL: 'https://hkabhikizdlbavfkualt.supabase.co',
@@ -197,12 +197,16 @@
     notifOverlay.id = 'faster-notif-overlay';
     notifOverlay.setAttribute('role', 'dialog');
     notifOverlay.setAttribute('aria-modal', 'true');
-    notifOverlay.innerHTML = `
+        notifOverlay.innerHTML = `
       <div id="faster-notif-card">
         <div id="faster-notif-bell">🔔</div>
-        <h2 id="faster-notif-title">Notifications On Karein</h2>
-        <p id="faster-notif-sub">Order updates, rider messages aur customer support replies ke notifications turant paane ke liye Allow dabayein.</p>
-        <button id="faster-notif-allow" type="button">Allow Notifications</button>
+        <h2 id="faster-notif-title">🔔 Stay Updated</h2>
+        <p id="faster-notif-sub">
+          Get instant order updates and important messages.<br><br>
+          If your rider has questions about your order items, they’ll message you in the app.<br><br>
+          🔒 Your privacy is always protected.
+        </p>
+        <button id="faster-notif-allow" type="button">Allow</button>
         <button id="faster-notif-later" type="button">Not Now</button>
       </div>
     `;
