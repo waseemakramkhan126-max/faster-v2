@@ -1,8 +1,8 @@
 // =========================================================
-// service-worker.js - Faster App (v14 - WhatsApp-like clean)
+// service-worker.js - Faster App (v15 - WhatsApp-like clean)
 // =========================================================
 
-const CACHE_NAME = 'faster-shell-v14';
+const CACHE_NAME = 'faster-shell-v15';
 const SHELL_FILES = [
   './index.html',
   './home.html',
@@ -53,6 +53,11 @@ self.addEventListener('push', (event) => {
       payload = { ...payload, ...fields };
     }
   } catch (e) {}
+    // 🔥 Silent heartbeat guard: koi notification show na karo
+  if (String(payload.type || '').toLowerCase() === 'heartbeat' || String(payload.silent || '') === '1') {
+    console.log('SW: silent heartbeat received');
+    return;
+  }
 
   const msgType = payload.type || payload.mode || '';
   const replyableTypes = ['order_chat', 'chat_room', 'quick_reply', 'csr_chat'];
