@@ -95,13 +95,14 @@
         await saveFcmTokenToSupabase(customerId, token);
       }
 
-      messaging.onMessage(() => {
-        const sound = document.getElementById('notifSound');
-        if (sound) {
-          sound.currentTime = 0;
-          sound.play().catch(() => {});
-        }
-      });
+      messaging.onMessage((payload) => {
+  const data = payload?.data || {};
+  if (String(data.type || '').toLowerCase() === 'heartbeat' || String(data.silent || '') === '1') {
+    return; // heartbeat par koi sound/notification nahi
+  }
+  const sound = document.getElementById('notifSound');
+  if (sound) { sound.currentTime = 0; sound.play().catch(() => {}); }
+});
 
       return true;
     } catch (err) {
@@ -126,7 +127,7 @@
 
   onReady(() => {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./service-worker.js?v=15')
+      navigator.serviceWorker.register('./service-worker.js?v=16')
         .catch(err => console.error('Service worker register nahi hua:', err));
     }
 
