@@ -1,5 +1,5 @@
 /* ==========================================================================
-   install-prompt.js — Faster App (v14)
+   install-prompt.js — Faster App (v15)
    - Install popup (Android/iPhone/Desktop, sab browsers)
    - One-tap Notification permission prompt
    - Service Worker phone sync
@@ -15,7 +15,7 @@
     sessionKey: 'faster_install_prompt_dismissed',
     notifLaterKey: 'faster_notif_prompt_later',
     manifestUrl: 'manifest.json',
-    serviceWorkerUrl: './service-worker.js?v=14',
+    serviceWorkerUrl: './service-worker.js?v=15',
     iconUrl: 'icon-192.png',
 
     SB_URL: 'https://hkabhikizdlbavfkualt.supabase.co',
