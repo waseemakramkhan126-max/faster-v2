@@ -9,8 +9,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+    <script src="install-prompt.js"></script>
     <style>
-        /* Strict Mobile WebView & iOS Optimization */
         html, body { 
             font-family: 'Plus Jakarta Sans', sans-serif; 
             overscroll-behavior-y: none;
@@ -27,20 +27,227 @@
         .order-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
         .order-card:active { transform: scale(0.98); }
 
-        /* Offline Banner */
         #offlineBanner { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); transform: translateY(-100%); }
         #offlineBanner.show { transform: translateY(0); }
 
-        /* Beautiful Modal Animations */
         .modal-enter { opacity: 1; pointer-events: auto; display: flex !important; }
         .modal-leave { opacity: 0; pointer-events: none; }
         .modal-content-enter { transform: scale(1); opacity: 1; }
         .modal-content-leave { transform: scale(0.95); opacity: 0; }
 
-        /* Full Screen Media Preview */
         #fullMediaView { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 10000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+
+        /* =====================================================
+           3D ORDER STATUS VISUALS & STEPPER
+           ===================================================== */
+        .status-3d-stage {
+            position: relative;
+            perspective: 700px;
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f0fdf4 100%);
+            border-radius: 20px;
+            padding: 14px 12px 12px;
+            margin-bottom: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            overflow: hidden;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 8px 20px -10px rgba(15,23,42,0.15);
+        }
+        .status-3d-stage.arrived-stage {
+            background: linear-gradient(135deg, #fef2f2 0%, #fff7ed 50%, #fefce8 100%);
+            border-color: rgba(239, 68, 68, 0.25);
+        }
+        .status-3d-stage.searching-stage {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #fff7ed 100%);
+            border-color: rgba(245, 158, 11, 0.25);
+        }
+        .status-3d-stage.ontheway-stage {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 50%, #e0f2fe 100%);
+            border-color: rgba(16, 185, 129, 0.28);
+        }
+
+        /* 3D Hero Icon Box */
+        .hero-3d-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 78px;
+            perspective: 500px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        .hero-3d-item {
+            width: 64px;
+            height: 64px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            transform-style: preserve-3d;
+            animation: float3d 2.6s ease-in-out infinite;
+            position: relative;
+            z-index: 2;
+        }
+        @keyframes float3d {
+            0%, 100% { transform: rotateX(12deg) rotateY(-12deg) translateY(0px) scale(1); }
+            50% { transform: rotateX(16deg) rotateY(10deg) translateY(-6px) scale(1.04); }
+        }
+
+        .hero-search {
+            background: linear-gradient(145deg, #fbbf24, #f59e0b);
+            color: #fff;
+            box-shadow: 0 12px 24px -6px rgba(245, 158, 11, 0.55), inset 0 2px 4px rgba(255,255,255,0.45);
+        }
+        .hero-process {
+            background: linear-gradient(145deg, #60a5fa, #2563eb);
+            color: #fff;
+            box-shadow: 0 12px 24px -6px rgba(37, 99, 235, 0.55), inset 0 2px 4px rgba(255,255,255,0.45);
+        }
+        .hero-ontheway {
+            background: linear-gradient(145deg, #34d399, #059669);
+            color: #fff;
+            box-shadow: 0 12px 24px -6px rgba(5, 150, 105, 0.55), inset 0 2px 4px rgba(255,255,255,0.45);
+        }
+        .hero-arrived {
+            background: linear-gradient(145deg, #f87171, #dc2626);
+            color: #fff;
+            box-shadow: 0 12px 24px -6px rgba(220, 38, 38, 0.55), inset 0 2px 4px rgba(255,255,255,0.45);
+        }
+
+        /* Radar rings for searching */
+        .radar-ring {
+            position: absolute;
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            border: 2px solid rgba(245, 158, 11, 0.55);
+            animation: radarPulse 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+            z-index: 1;
+        }
+        .radar-ring:nth-child(2) { animation-delay: 0.7s; }
+        .radar-ring:nth-child(3) { animation-delay: 1.4s; }
+        @keyframes radarPulse {
+            0% { transform: scale(0.85); opacity: 0.9; }
+            100% { transform: scale(2.1); opacity: 0; }
+        }
+
+        /* Speed lines for on the way */
+        .speed-lines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            border-radius: 20px;
+        }
+        .speed-line {
+            position: absolute;
+            height: 3px;
+            border-radius: 99px;
+            background: linear-gradient(90deg, transparent, rgba(5, 150, 105, 0.45), transparent);
+            animation: speedMove 1.15s linear infinite;
+        }
+        .speed-line.s1 { top: 26%; width: 70px; animation-delay: 0s; }
+        .speed-line.s2 { top: 50%; width: 95px; animation-delay: 0.3s; }
+        .speed-line.s3 { top: 74%; width: 60px; animation-delay: 0.6s; }
+        @keyframes speedMove {
+            0% { transform: translateX(110%); opacity: 0; }
+            30% { opacity: 1; }
+            100% { transform: translateX(-140%); opacity: 0; }
+        }
+
+        /* 4-Step 3D Stepper */
+        .stepper-4 {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            position: relative;
+            margin-top: 4px;
+            padding: 0 2px;
+        }
+        .stepper-track {
+            position: absolute;
+            top: 13px;
+            left: 16px;
+            right: 16px;
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 99px;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .stepper-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #3b82f6, #10b981);
+            border-radius: 99px;
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .step-node {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            flex: 1;
+            text-align: center;
+        }
+        .step-circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 900;
+            background: #fff;
+            border: 2.5px solid #cbd5e1;
+            color: #94a3b8;
+            transition: all 0.35s ease;
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+        }
+        .step-node.done .step-circle {
+            background: linear-gradient(145deg, #34d399, #059669);
+            border-color: #10b981;
+            color: #fff;
+            box-shadow: 0 6px 14px -3px rgba(16, 185, 129, 0.55), inset 0 1px 2px rgba(255,255,255,0.5);
+            transform: scale(1.05);
+        }
+        .step-node.current .step-circle {
+            background: linear-gradient(145deg, #60a5fa, #2563eb);
+            border-color: #3b82f6;
+            color: #fff;
+            box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.18), 0 6px 14px -2px rgba(37, 99, 235, 0.5);
+            animation: stepPulse 1.5s ease-in-out infinite;
+        }
+        .status-3d-stage.searching-stage .step-node.current .step-circle {
+            background: linear-gradient(145deg, #fbbf24, #d97706);
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.2), 0 6px 14px -2px rgba(217, 119, 6, 0.5);
+        }
+        .status-3d-stage.arrived-stage .step-node.current .step-circle,
+        .status-3d-stage.arrived-stage .step-node.done .step-circle {
+            background: linear-gradient(145deg, #f87171, #dc2626);
+            border-color: #ef4444;
+            box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.22), 0 6px 14px -2px rgba(220, 38, 38, 0.55);
+        }
+        @keyframes stepPulse {
+            0%, 100% { transform: scale(1.05); }
+            50% { transform: scale(1.18); }
+        }
+        .step-label {
+            font-size: 8.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #94a3b8;
+            line-height: 1.15;
+            white-space: nowrap;
+        }
+        .step-node.done .step-label { color: #059669; }
+        .step-node.current .step-label { color: #0f172a; }
+        .status-3d-stage.arrived-stage .step-node.done .step-label,
+        .status-3d-stage.arrived-stage .step-node.current .step-label { color: #dc2626; }
     </style>
-    <script src="install-prompt.js"></script>
 </head>
 <body class="min-h-screen pb-10 flex flex-col">
 
@@ -67,17 +274,14 @@
 
     <div id="billModal" class="modal-leave fixed inset-0 bg-black/80 z-[1000] hidden items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300" onclick="closeBillModal()">
         <div id="billModalContent" class="modal-content-leave bg-white rounded-[1.5rem] w-full max-w-sm overflow-hidden shadow-2xl transition-all duration-300 flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
-            
             <div class="bg-slate-900 p-4 text-white flex justify-between items-center shrink-0">
                 <span class="font-black text-sm uppercase tracking-widest">Order Summary</span>
                 <i class="fas fa-times cursor-pointer text-xl opacity-80 active:opacity-100 transition active:scale-90" onclick="closeBillModal()"></i>
             </div>
-            
             <div class="p-4 overflow-y-auto flex-1 bg-gray-50">
                 <img id="fullBillImg" src="" class="w-full rounded-2xl mb-4 object-contain border border-gray-200 shadow-sm hidden cursor-pointer" onclick="showFull(this.src, 'img')">
                 <div id="modalBreakdown" class="space-y-4"></div>
             </div>
-            
             <div class="p-4 bg-white border-t border-gray-100 shrink-0">
                 <button onclick="closeBillModal()" class="w-full py-3.5 bg-gray-100 active:bg-gray-200 text-gray-600 rounded-xl font-black text-xs uppercase tracking-widest transition-colors active:scale-95">Close Details</button>
             </div>
@@ -107,7 +311,6 @@
 
         function unlockAudioContext() {
             if (isAudioUnlocked || !notifSound) return;
-            
             notifSound.muted = true;
             notifSound.play().then(() => {
                 notifSound.pause();
@@ -125,10 +328,9 @@
         function ring() { 
             if(!notifSound) return;
             notifSound.currentTime = 0; 
-            
             let playPromise = notifSound.play();
             if (playPromise !== undefined) {
-                playPromise.catch(error => {
+                playPromise.catch(() => {
                     if (navigator.vibrate) navigator.vibrate([300, 100, 300]); 
                 });
             } else if (navigator.vibrate) {
@@ -141,22 +343,18 @@
                 window.location.replace('index.html');
                 return;
             }
-
             if(navigator.onLine) {
                 try {
                     const { data: settings } = await _supabase.from('app_settings').select('delivery_timer').single();
                     if (settings && settings.delivery_timer) globalDeliveryTime = settings.delivery_timer;
                 } catch (e) { console.warn("Settings fetch failed"); }
             }
-
             await fetchOrders();
             setupRealtime();
         }
 
         let _activeOrdersCh = null, _activeMessagesCh = null, _messagesSeenCh = null;
         function setupRealtime() {
-            // Sirf apni khud ki 3 channels hatao - removeAllChannels() poori app ki baaki
-            // channels (jaise global-message-notify.js) bhi hata deta tha
             if (_activeOrdersCh) _supabase.removeChannel(_activeOrdersCh);
             if (_activeMessagesCh) _supabase.removeChannel(_activeMessagesCh);
             if (_messagesSeenCh) _supabase.removeChannel(_messagesSeenCh);
@@ -193,7 +391,6 @@
 
         async function fetchOrders() {
             if(!navigator.onLine) return; 
-
             try {
                 const { data, error } = await _supabase.from('orders')
                     .select('*')
@@ -203,9 +400,7 @@
                     .neq('status', 'CANCELLED')
                     .neq('status', 'cancelled')
                     .order('created_at', { ascending: false });
-                
                 if (error) throw error;
-
                 currentOrders = data || [];
                 await fetchUnreadCounts(); 
             } catch (error) {
@@ -222,9 +417,7 @@
                 renderOrders(currentOrders);
                 return;
             }
-            
             const orderIds = currentOrders.map(o => o.id);
-            
             try {
                 const { data, error } = await _supabase
                     .from('order_chats')
@@ -232,7 +425,6 @@
                     .in('order_id', orderIds)
                     .neq('sender_phone', userPhone)
                     .neq('status', 'seen'); 
-                    
                 let newCounts = {};
                 if (!error && data) {
                     data.forEach(msg => {
@@ -246,9 +438,106 @@
             }
         }
 
+        // =====================================================
+        // 3D STATUS RESOLVER (0=Searching, 1=Processing, 2=On the way, 3=Arrived)
+        // =====================================================
+        function resolveOrderStage(order) {
+            const status = (order.status || 'pending').toLowerCase();
+            const riderStatus = (order.rider_status || '').toLowerCase();
+            const billAmt = parseFloat(order.bill_amount || 0);
+            const isArrived = (status === 'arrived' || riderStatus === 'arrived');
+            const isAssigned = (status === 'assigned' || status === 'accepted' || riderStatus === 'assigned' || riderStatus === 'accepted');
+
+            if (isArrived) {
+                return {
+                    step: 3,
+                    stageClass: 'arrived-stage',
+                    displayStatus: 'ARRIVED',
+                    statusColor: 'bg-red-600 text-white animate-pulse-fast shadow-md shadow-red-500/30',
+                    statusMsg: 'Rider has arrived! Collect your order.',
+                    showTimer: false,
+                    heroClass: 'hero-arrived',
+                    heroIcon: 'fa-house-circle-check',
+                    heroLabel: 'At your doorstep'
+                };
+            }
+
+            if (isAssigned) {
+                if (billAmt > 0) {
+                    return {
+                        step: 2,
+                        stageClass: 'ontheway-stage',
+                        displayStatus: 'ON THE WAY',
+                        statusColor: 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30',
+                        statusMsg: 'Rider is heading to your location.',
+                        showTimer: true,
+                        heroClass: 'hero-ontheway',
+                        heroIcon: 'fa-motorcycle',
+                        heroLabel: 'Fast delivery in progress'
+                    };
+                } else {
+                    return {
+                        step: 1,
+                        stageClass: '',
+                        displayStatus: 'PROCESSING',
+                        statusColor: 'bg-blue-600 text-white shadow-md shadow-blue-500/30',
+                        statusMsg: 'Rider is purchasing your items...',
+                        showTimer: true,
+                        heroClass: 'hero-process',
+                        heroIcon: 'fa-cart-shopping',
+                        heroLabel: 'Shopping your items'
+                    };
+                }
+            }
+
+            // Pending / Searching
+            return {
+                step: 0,
+                stageClass: 'searching-stage',
+                displayStatus: 'SEARCHING',
+                statusColor: 'bg-amber-500 text-white animate-pulse',
+                statusMsg: 'Looking for a Rider...',
+                showTimer: false,
+                heroClass: 'hero-search',
+                heroIcon: 'fa-satellite-dish',
+                heroLabel: 'Connecting to nearest rider'
+            };
+        }
+
+        function renderStepper3D(stepIndex, stageClass) {
+            const steps = ['Searching', 'Processing', 'On the way', 'Arrived'];
+            const fillPercent = stepIndex === 0 ? 0 : (stepIndex / 3) * 100;
+
+            const nodesHtml = steps.map((label, idx) => {
+                let cls = '';
+                let inner = idx + 1;
+                if (idx < stepIndex) {
+                    cls = 'done';
+                    inner = '<i class="fas fa-check text-[10px]"></i>';
+                } else if (idx === stepIndex) {
+                    cls = 'current';
+                    inner = idx === 3 ? '<i class="fas fa-check text-[10px]"></i>' : '<i class="fas fa-circle text-[6px]"></i>';
+                }
+                return `
+                    <div class="step-node ${cls}">
+                        <div class="step-circle">${inner}</div>
+                        <div class="step-label">${label}</div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="stepper-4">
+                    <div class="stepper-track">
+                        <div class="stepper-fill" style="width:${fillPercent}%;"></div>
+                    </div>
+                    ${nodesHtml}
+                </div>
+            `;
+        }
+
         function renderOrders(orders) {
             const list = document.getElementById('activeList');
-            
             if (orders.length === 0) {
                 list.innerHTML = `
                     <div class="flex flex-col items-center justify-center py-20 opacity-50">
@@ -266,51 +555,50 @@
             let lastVisit = localStorage.getItem('last_active_orders_visit') || '2000-01-01T00:00:00.000Z';
 
             list.innerHTML = orders.map(order => {
-                const status = (order.status || 'pending').toLowerCase();
-                const riderStatus = (order.rider_status || '').toLowerCase();
-                const isArrived = (status === 'arrived' || riderStatus === 'arrived');
-                
+                const info = resolveOrderStage(order);
                 let isStatusNew = order.updated_at > lastVisit;
 
-                let displayStatus = "SEARCHING";
-                let statusColor = "bg-amber-500 text-white animate-pulse";
-                let statusMsg = "Looking for a Rider...";
-                let showTimer = false;
-
-                if (isArrived) {
-                    displayStatus = "ARRIVED";
-                    statusColor = "bg-red-600 text-white animate-pulse-fast shadow-md shadow-red-500/30";
-                    statusMsg = "Rider has arrived! Collect your order.";
-                } else if (status === 'assigned') {
-                    showTimer = true;
-                    if (parseFloat(order.bill_amount) > 0) {
-                        displayStatus = "ON THE WAY";
-                        statusColor = "bg-emerald-500 text-white shadow-md shadow-emerald-500/30";
-                        statusMsg = "Rider is heading to your location.";
-                    } else {
-                        displayStatus = "PURCHASING";
-                        statusColor = "bg-blue-600 text-white shadow-md shadow-blue-500/30";
-                        statusMsg = "Rider is purchasing your items...";
-                    }
+                // 3D Hero visual extras
+                let heroExtras = '';
+                if (info.step === 0) {
+                    heroExtras = `<span class="radar-ring"></span><span class="radar-ring"></span><span class="radar-ring"></span>`;
+                } else if (info.step === 2) {
+                    heroExtras = `
+                        <div class="speed-lines">
+                            <span class="speed-line s1"></span>
+                            <span class="speed-line s2"></span>
+                            <span class="speed-line s3"></span>
+                        </div>`;
                 }
 
-                // FIX: .slice() ko remove kiya kyunki ID ab direct Number (bigint) ban chuki hai
                 return `
                 <div class="order-card bg-white rounded-[2rem] p-5 shadow-sm border ${isStatusNew ? 'border-red-400 bg-red-50' : 'border-gray-100'} cursor-pointer" onclick="openBillModal(${order.id})">
-                    <div class="flex justify-between items-center mb-4">
+                    <div class="flex justify-between items-center mb-3">
                         <div class="flex items-center gap-2">
-                            <span class="px-4 py-1.5 rounded-full text-[10px] font-black tracking-widest ${statusColor}">${displayStatus}</span>
+                            <span class="px-4 py-1.5 rounded-full text-[10px] font-black tracking-widest ${info.statusColor}">${info.displayStatus}</span>
                             ${isStatusNew ? `<span class="px-2 py-1 bg-red-500 text-white text-[9px] font-bold rounded-full animate-pulse shadow-md shadow-red-500/50"><i class="fas fa-exclamation-circle"></i> UPDATED</span>` : ''}
                         </div>
                         <p class="text-[11px] font-mono font-bold text-gray-400 uppercase tracking-widest">ID: #${order.id}</p>
                     </div>
+
+                    <!-- 🔥 3D STATUS VISUAL + STEPPER -->
+                    <div class="status-3d-stage ${info.stageClass}">
+                        <div class="hero-3d-wrap">
+                            ${heroExtras}
+                            <div class="hero-3d-item ${info.heroClass}">
+                                <i class="fas ${info.heroIcon}"></i>
+                            </div>
+                        </div>
+                        <p class="text-[10px] font-black uppercase tracking-widest text-center text-gray-500 mb-3">${info.heroLabel}</p>
+                        ${renderStepper3D(info.step, info.stageClass)}
+                    </div>
                     
-                    <h3 class="text-lg font-black text-gray-800 mb-1 leading-tight">${statusMsg}</h3>
+                    <h3 class="text-lg font-black text-gray-800 mb-1 leading-tight">${info.statusMsg}</h3>
                     <p class="text-[11px] text-gray-400 font-bold mb-4 flex items-center gap-1">
                         <i class="far fa-clock"></i> ${dayjs(order.created_at).format('DD MMM, hh:mm A')}
                     </p>
 
-                    ${showTimer ? `
+                    ${info.showTimer ? `
                         <div class="p-4 bg-red-50 rounded-3xl border border-red-100 flex flex-col items-center justify-center mb-4 transition-all">
                             <span class="text-[10px] font-black text-red-400 uppercase tracking-widest mb-1">Estimated Arrival</span>
                             <div id="timer-${order.id}" class="text-3xl font-black text-red-600 tracking-tighter tabular-nums">--:--</div>
@@ -324,7 +612,7 @@
                             </div>
                             <span class="text-[10px] font-black text-gray-500 uppercase tracking-widest">Live Tracked</span>
                         </div>
-                        ${(status === 'assigned' || isArrived) ? 
+                        ${(info.step >= 1) ? 
                             `<button onclick="event.stopPropagation(); window.location.href='order-chat.html?orderId=${order.id}'" class="relative bg-blue-600 text-white px-6 py-2.5 rounded-xl text-[11px] font-black shadow-lg shadow-blue-500/20 active:bg-blue-700 transition-colors flex items-center gap-2">
                                 <i class="fas fa-comment-dots"></i> CHAT
                                 ${unreadCounts[order.id] ? `<span class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] w-6 h-6 flex items-center justify-center rounded-full border-2 border-white shadow-sm animate-bounce font-bold">${unreadCounts[order.id]}</span>` : ''}
@@ -334,9 +622,8 @@
             }).join('');
 
             orders.forEach(o => {
-                const status = (o.status || 'pending').toLowerCase();
-                const riderStatus = (o.rider_status || '').toLowerCase();
-                if (status === 'assigned' && riderStatus !== 'arrived' && status !== 'arrived') {
+                const info = resolveOrderStage(o);
+                if (info.step === 2 || (info.showTimer && info.step === 1)) {
                     runTimer(o.id, o.assigned_at);
                 }
             });
@@ -366,7 +653,6 @@
             localStorage.setItem('last_active_orders_visit', new Date().toISOString());
             renderOrders(currentOrders); 
 
-            // FIX: Comparison ko robust kiya string aur number dono states matching handle karne k liye
             const order = currentOrders.find(o => o.id.toString() === orderId.toString());
             if (!order) return;
 
@@ -404,34 +690,27 @@
             const breakdownHTML = `
                 <div class="mb-5 p-4 bg-blue-50/50 rounded-2xl border border-blue-100">
                     <p class="text-[9px] font-black text-blue-400 uppercase tracking-widest text-center mb-3">Original Details</p>
-                    
                     ${order.order_details ? `<p class="text-[13px] font-bold text-gray-800 mb-3 leading-relaxed whitespace-pre-wrap">${order.order_details}</p>` : ''}
-                    
                     ${order.voice_url ? `
                         <div class="mb-3">
                             <p class="text-[9px] text-blue-500 font-black uppercase tracking-widest mb-1.5">Voice Instruction:</p>
                             <audio controls class="w-full h-8"><source src="${order.voice_url}" type="audio/mpeg"></audio>
                         </div>` : ''}
-                    
                     <div class="mt-2">${mediaHelper(order.image_url, 'img')}${mediaHelper(order.video_url, 'vid')}</div>
                 </div>
                 
                 <div class="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm">
                     <p class="text-[9px] font-black text-gray-400 uppercase tracking-widest text-center mb-3 pb-2 border-b border-gray-100">Payment Breakdown</p>
-                    
                     <div class="flex justify-between text-xs font-bold text-gray-600 mb-2">
                         <span>Items + Delivery:</span><span class="font-mono text-gray-800">Rs. ${currentOrder}</span>
                     </div>
-                    
                     ${pending != 0 ? `
                     <div class="flex justify-between text-xs font-bold text-gray-400 mb-2">
                         <span>Previous Dues:</span><span class="font-mono ${pending > 0 ? 'text-red-500' : 'text-emerald-500'}">Rs. ${pending}</span>
                     </div>` : ''}
-                    
                     <div class="border-t border-dashed border-gray-200 my-3 pt-3 flex justify-between text-sm font-black text-gray-900">
                         <span>Total Payable:</span><span class="font-mono text-lg">Rs. ${totalBill}</span>
                     </div>
-                    
                     <div class="mt-3 p-2.5 rounded-xl text-center text-[10px] font-black uppercase tracking-widest border ${statusColor}">
                         ${statusBadge}
                     </div>
@@ -448,7 +727,6 @@
                 </div>`;
             
             document.getElementById('modalBreakdown').innerHTML = breakdownHTML;
-            
             modal.classList.replace('modal-leave', 'modal-enter');
             content.classList.replace('modal-content-leave', 'modal-content-enter');
         }
@@ -471,7 +749,6 @@
         }
         
         const offlineBanner = document.getElementById('offlineBanner');
-        
         window.addEventListener('offline', () => offlineBanner.classList.add('show'));
         window.addEventListener('online', () => { offlineBanner.classList.remove('show'); fetchOrders(); });
 
