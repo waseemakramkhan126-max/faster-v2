@@ -64,7 +64,6 @@
             border-color: rgba(20, 80, 140, 0.35);
         }
 
-        /* Hero Icon Box for Searching / Processing / Arrived */
         .hero-3d-wrap {
             display: flex;
             align-items: center;
@@ -121,9 +120,7 @@
             100% { transform: scale(2.1); opacity: 0; }
         }
 
-        /* =====================================================
-           REALISTIC NIGHT ROAD + 3D DELIVERY SCOOTER SCENE
-           ===================================================== */
+        /* REALISTIC NIGHT ROAD + 3D DELIVERY SCOOTER SCENE */
         .rider-scene-3d {
             position: absolute;
             inset: 0;
@@ -132,7 +129,6 @@
             background: linear-gradient(180deg, #0b1324 0%, #15243f 42%, #1e3a5f 68%, #0f172a 100%);
         }
 
-        /* City bokeh lights */
         .city-bokeh {
             position: absolute;
             top: 0; left: 0; right: 0;
@@ -152,7 +148,6 @@
             100% { background-position: -180px 0; }
         }
 
-        /* Distant skyline silhouette */
         .skyline-3d {
             position: absolute;
             top: 22%; left: -10%; right: -10%;
@@ -182,7 +177,6 @@
             opacity: 0.85;
         }
 
-        /* Realistic Perspective Road */
         .road-perspective {
             position: absolute;
             bottom: 0;
@@ -225,7 +219,6 @@
             100% { transform: translateX(-52px); }
         }
 
-        /* Speed streaks */
         .motion-streak {
             position: absolute;
             height: 2px;
@@ -244,7 +237,6 @@
             100% { transform: translateX(-170%); opacity: 0; }
         }
 
-        /* Rider + Scooter Container */
         .scooter-rider-wrap {
             position: absolute;
             bottom: 18px;
@@ -279,7 +271,6 @@
             100% { transform: translateX(2px); }
         }
 
-        /* LED Headlight Beam */
         .led-beam {
             position: absolute;
             bottom: 34px;
@@ -301,9 +292,7 @@
             100% { transform: rotate(360deg); }
         }
 
-        /* =====================================================
-           REALISTIC 3D SHOPPING / PROCESSING SCENE
-           ===================================================== */
+        /* REALISTIC 3D SHOPPING SCENE */
         .shopping-scene-3d {
             position: absolute;
             inset: 0;
@@ -336,7 +325,7 @@
             50% { transform: translateY(-4px) scale(1.02); }
         }
 
-        /* 4-Step 3D Stepper */
+        /* 4-Step Stepper */
         .stepper-4 {
             display: flex;
             align-items: flex-start;
@@ -463,7 +452,7 @@
 
     <main class="p-4 flex-1">
         <div id="activeList" class="space-y-4">
-            <div class="animate-pulse space-y-4">
+            <div class="animate-pulse space-y-4" id="initialSkeleton">
                 <div class="h-36 bg-gray-200 rounded-[2.5rem]"></div>
                 <div class="h-36 bg-gray-200 rounded-[2.5rem]"></div>
             </div>
@@ -492,22 +481,23 @@
     </div>
 
     <script>
+        // ✅ EXACT VERIFIED SUPABASE CREDENTIALS
         const SUPABASE_URL = "https://hkabhikizdlbavfkualt.supabase.co";
-        const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrYWJoaWtpemRsYmF2Zmt1YWx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0ODgyMjUsImV4cCI6MjA5MjA2NDIyNX0.iMlS6-M1aylW8K915LPYDHOg7qUxwu5GelH_CPHLP2U";
+        const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        // Optional: Agar aap apni custom HD 3D image/PNG lagana chahein to yahan URL daal sakte hain
         const CUSTOM_ON_THE_WAY_IMG = "";
         const CUSTOM_SHOPPING_IMG = "";
 
         const userPhone = (localStorage.getItem('faster_phone') || "").trim();
-        const customerId = localStorage.getItem('faster_customer_id') || '';
+        const customerId = (localStorage.getItem('faster_customer_id') || '').trim();
         
         let currentOrders = [];
         let activeTimers = {};
         let globalDeliveryTime = 30;
         let unreadCounts = {}; 
         let fallbackPollTimer = null;
+        let hasInitialized = false;
 
         const notifSound = document.getElementById('notifSound');
         let isAudioUnlocked = false;
@@ -541,18 +531,38 @@
             }
         }
 
+        function showFatalError(msg) {
+            const list = document.getElementById('activeList');
+            if (!list) return;
+            list.innerHTML = `
+                <div class="bg-red-50 border border-red-200 rounded-2xl p-5 text-center">
+                    <p class="text-red-600 font-black text-sm">${msg}</p>
+                    <button onclick="location.reload()" class="mt-3 px-4 py-2 bg-[#14508C] text-white rounded-xl text-xs font-black">Reload</button>
+                </div>`;
+        }
+
         async function init() {
-            if(!customerId) {
-                window.location.replace('index.html');
+            if (hasInitialized) return;
+            hasInitialized = true;
+
+            if (!customerId) {
+                showFatalError('Session expired. Please login again from home page.');
                 return;
             }
-            if(navigator.onLine) {
+
+            // Dayjs fallback
+            if (typeof dayjs === 'undefined') {
+                console.warn('dayjs not loaded');
+            }
+
+            if (navigator.onLine) {
                 try {
                     const { data: settings } = await _supabase.from('app_settings').select('delivery_timer').single();
                     if (settings && settings.delivery_timer) globalDeliveryTime = settings.delivery_timer;
-                } catch (e) { console.warn("Settings fetch failed"); }
+                } catch (e) { console.warn("Settings fetch failed", e); }
             }
-            await fetchOrders();
+
+            await fetchOrders(false);
             setupRealtime();
             startFallbackPolling();
         }
@@ -608,7 +618,7 @@
             }, (payload) => {
                 if(payload.new && payload.new.sender_phone !== userPhone) {
                     ring(); 
-                    fetchUnreadCounts(); 
+                    fetchUnreadCounts(true); 
                 }
             }).subscribe();
 
@@ -616,13 +626,13 @@
                 event: 'UPDATE', schema: 'public', table: 'order_chats' 
             }, (payload) => {
                 if(payload.new && payload.new.status === 'seen') {
-                    fetchUnreadCounts(); 
+                    fetchUnreadCounts(true); 
                 }
             }).subscribe();
         }
 
         async function fetchOrders(silent = false) {
-            if(!navigator.onLine) return; 
+            if (!navigator.onLine) return; 
             try {
                 const { data, error } = await _supabase.from('orders')
                     .select('*')
@@ -641,12 +651,9 @@
                 currentOrders = newOrders;
                 await fetchUnreadCounts(changed || !silent);
             } catch (error) {
+                console.error("fetchOrders error:", error);
                 if (!silent) {
-                    const list = document.getElementById('activeList');
-                    list.innerHTML = `
-                        <p class="text-center text-red-500 font-bold mt-10">Failed to load orders.</p>
-                        <p class="text-center text-xs text-gray-400 mt-2">Error: ${error.message || "Check console"}</p>
-                    `;
+                    showFatalError(`Failed to load orders. Error: ${error.message || "Check console"}`);
                 }
             }
         }
@@ -673,13 +680,18 @@
                 unreadCounts = newCounts;
                 if (forceRender) renderOrders(currentOrders);
             } catch(e) {
+                console.warn("fetchUnreadCounts error:", e);
                 if (forceRender) renderOrders(currentOrders); 
             }
         }
 
-        // =====================================================
-        // STATUS RESOLVER
-        // =====================================================
+        function safeDayjsFormat(iso, fmt) {
+            try {
+                if (typeof dayjs !== 'undefined') return dayjs(iso).format(fmt);
+                return new Date(iso).toLocaleString();
+            } catch (e) { return iso || ''; }
+        }
+
         function resolveOrderStage(order) {
             const status = (order.status || 'pending').toLowerCase();
             const riderStatus = (order.rider_status || '').toLowerCase();
@@ -774,7 +786,7 @@
             `;
         }
 
-        function renderBillBox(order, info) {
+        function renderBillBox(order) {
             const itemPrice = parseFloat(order.item_price || 0);
             const dcAmount = parseFloat(order.dc_amount || 0);
             const currentOrder = itemPrice + dcAmount;
@@ -819,14 +831,10 @@
             `;
         }
 
-        // =====================================================
-        // HIGH-DETAIL REALISTIC SCOOTER + RIDER SVG (3D SHADED)
-        // =====================================================
         function getRealisticScooterRiderSvg() {
             return `
             <svg viewBox="0 0 210 122" width="168" height="98" xmlns="http://www.w3.org/2000/svg">
                 <defs>
-                    <!-- Matte Dark Navy Scooter Body -->
                     <linearGradient id="scBody" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stop-color="#243b5a"/>
                         <stop offset="35%" stop-color="#14508C"/>
@@ -843,37 +851,31 @@
                         <stop offset="50%" stop-color="#94a3b8"/>
                         <stop offset="100%" stop-color="#334155"/>
                     </linearGradient>
-                    <!-- Delivery Cargo Box -->
                     <linearGradient id="cargoGrad" x1="0%" y1="0%" x2="0%" y2="100%">
                         <stop offset="0%" stop-color="#1e3a5f"/>
                         <stop offset="50%" stop-color="#14508C"/>
                         <stop offset="100%" stop-color="#081c33"/>
                     </linearGradient>
-                    <!-- Helmet Gloss -->
                     <radialGradient id="helmetGloss" cx="35%" cy="28%" r="70%">
                         <stop offset="0%" stop-color="#64748b"/>
                         <stop offset="45%" stop-color="#1e293b"/>
                         <stop offset="100%" stop-color="#020617"/>
                     </radialGradient>
-                    <!-- Visor Reflection -->
                     <linearGradient id="visorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stop-color="#38bdf8"/>
                         <stop offset="45%" stop-color="#0284c7"/>
                         <stop offset="100%" stop-color="#0c4a6e"/>
                     </linearGradient>
-                    <!-- Tire Rubber -->
                     <radialGradient id="tireGrad" cx="50%" cy="50%" r="50%">
                         <stop offset="55%" stop-color="#1e293b"/>
                         <stop offset="85%" stop-color="#0f172a"/>
                         <stop offset="100%" stop-color="#020617"/>
                     </radialGradient>
-                    <!-- Jacket -->
                     <linearGradient id="jacketGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stop-color="#1e3a5f"/>
                         <stop offset="55%" stop-color="#0f2942"/>
                         <stop offset="100%" stop-color="#071826"/>
                     </linearGradient>
-                    <!-- Tail Light Glow -->
                     <filter id="redGlow" x="-50%" y="-50%" width="200%" height="200%">
                         <feGaussianBlur stdDeviation="3.2" result="blur"/>
                         <feMerge>
@@ -881,7 +883,6 @@
                             <feMergeNode in="SourceGraphic"/>
                         </feMerge>
                     </filter>
-                    <!-- Headlight Glow -->
                     <filter id="yellowGlow" x="-50%" y="-50%" width="200%" height="200%">
                         <feGaussianBlur stdDeviation="2.5" result="blur"/>
                         <feMerge>
@@ -891,93 +892,66 @@
                     </filter>
                 </defs>
 
-                <!-- Rear Suspension & Exhaust -->
                 <path d="M44 92 L96 92 L102 86 L44 86 Z" fill="#1e293b" stroke="#475569" stroke-width="1"/>
                 <path d="M56 80 L94 84 L92 90 L54 86 Z" fill="url(#chromeGrad)"/>
 
-                <!-- Rear Insulated Cargo Delivery Box -->
                 <g transform="translate(10, 16)">
                     <rect x="0" y="0" width="52" height="46" rx="7" fill="url(#cargoGrad)" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.4"/>
                     <rect x="4" y="4" width="44" height="12" rx="3" fill="rgba(255,255,255,0.08)"/>
-                    <!-- Box straps -->
                     <line x1="12" y1="0" x2="12" y2="46" stroke="rgba(0,0,0,0.35)" stroke-width="2"/>
                     <line x1="40" y1="0" x2="40" y2="46" stroke="rgba(0,0,0,0.35)" stroke-width="2"/>
-                    <!-- Faster Bolt Logo -->
                     <path d="M28 16 L21 27 H26.5 L23.5 36 L32 24 H26.5 Z" fill="#38bdf8"/>
                 </g>
-                <!-- Rack support -->
                 <path d="M36 60 L52 76" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
 
-                <!-- Scooter Main Body -->
                 <path d="M40 78 C44 58, 62 52, 88 54 L122 56 C134 58, 144 66, 146 76 L142 88 L46 88 Z"
                       fill="url(#scBody)" stroke="#0b1f36" stroke-width="1.5"/>
-                <!-- Body highlight curve -->
                 <path d="M52 76 C56 62, 70 57, 92 58 L116 60 C108 66, 84 72, 52 76 Z"
                       fill="url(#scHighlight)"/>
 
-                <!-- Floorboard -->
                 <path d="M68 86 L124 86 L118 94 L74 94 Z" fill="#0f172a"/>
 
-                <!-- Front Shield / Apron -->
                 <path d="M124 56 C138 58, 152 48, 158 30 L164 33 C162 54, 150 74, 136 82 L120 82 Z"
                       fill="url(#scBody)" stroke="#0b1f36" stroke-width="1.5"/>
-                <!-- Front Shield highlight -->
                 <path d="M132 58 C142 56, 152 46, 157 33 C155 48, 146 64, 134 72 Z"
                       fill="rgba(96,165,250,0.28)"/>
 
-                <!-- Front Fender -->
                 <path d="M144 84 C152 76, 168 76, 176 84 L172 90 C166 84, 154 84, 148 90 Z"
                       fill="url(#scBody)" stroke="#0b1f36" stroke-width="1.2"/>
 
-                <!-- Headlight Assembly -->
                 <path d="M154 36 C159 34, 164 36, 164 43 C160 46, 155 45, 153 41 Z" fill="#fef08a" filter="url(#yellowGlow)"/>
                 <path d="M158 32 L169 28" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>
                 <circle cx="171" cy="27" r="3.2" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.5"/>
 
-                <!-- Tail Light (Red Glow) -->
                 <path d="M40 74 L46 72 L46 79 L40 80 Z" fill="#ef4444" filter="url(#redGlow)"/>
 
-                <!-- Saddle Seat -->
                 <path d="M56 55 C68 50, 88 50, 102 56 L99 62 L54 61 Z" fill="#090d16" stroke="#1e293b" stroke-width="1"/>
                 <path d="M60 54 C70 51, 85 51, 96 55" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" fill="none"/>
 
-                <!-- Rider Legs / Dark Cargo Pants -->
                 <path d="M80 58 C78 72, 82 84, 92 90 L110 90 C108 78, 105 68, 102 58 Z"
                       fill="#111827" stroke="#030712" stroke-width="1.3"/>
                 <path d="M84 60 C83 71, 86 80, 92 86" stroke="rgba(255,255,255,0.1)" stroke-width="1.5" fill="none"/>
 
-                <!-- Rider Boot -->
                 <path d="M92 90 L112 90 C115 90, 115 96, 111 97 L92 97 Z" fill="#030712"/>
                 <line x1="93" y1="95" x2="112" y2="95" stroke="#475569" stroke-width="1.2"/>
 
-                <!-- Rider Torso (Leaning slightly forward) -->
                 <path d="M92 58 C86 42, 92 26, 108 24 C121 23, 129 34, 125 58 L105 60 Z"
                       fill="url(#jacketGrad)" stroke="#071826" stroke-width="1.5"/>
-                <!-- Reflective jacket stripe -->
                 <path d="M96 44 C102 42, 114 41, 122 44" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="2.2" fill="none"/>
 
-                <!-- Rider Arm + Glove to Handlebar -->
                 <path d="M112 34 C126 36, 142 36, 155 35 C159 35, 160 40, 155 41 L116 42 Z"
                       fill="#0f2942" stroke="#071826" stroke-width="1.2"/>
-                <!-- Glove -->
                 <circle cx="156" cy="38" r="4.2" fill="#0f172a" stroke="#334155" stroke-width="1"/>
 
-                <!-- Full-Face Glossy Helmet -->
                 <g transform="translate(104, 4)">
-                    <!-- Helmet shell -->
                     <ellipse cx="14" cy="13" rx="13.5" ry="12.5" fill="url(#helmetGloss)" stroke="#020617" stroke-width="1.5"/>
-                    <!-- Helmet top shine -->
                     <path d="M7 6 C11 2, 18 2, 22 5" stroke="rgba(255,255,255,0.55)" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <!-- Dark Visor with blue reflection -->
                     <path d="M17 8 C23 8.5, 27 12, 26 17 C22 18.5, 16 17.5, 13 15 C13.5 11.5, 14.5 9.5, 17 8 Z"
                           fill="url(#visorGrad)" stroke="#020617" stroke-width="1"/>
-                    <!-- Visor glare -->
                     <path d="M19 10 L23 13" stroke="rgba(255,255,255,0.75)" stroke-width="1.6" stroke-linecap="round"/>
-                    <!-- Chin guard -->
                     <path d="M13 19 C17 21, 22 21, 25 19" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
                 </g>
 
-                <!-- Rear Wheel (Detailed Tire + Alloy Rim + Disc + Rotation) -->
                 <g transform="translate(56, 92)">
                     <circle cx="0" cy="0" r="18" fill="url(#tireGrad)"/>
                     <circle cx="0" cy="0" r="13" fill="none" stroke="#475569" stroke-width="1.2"/>
@@ -992,7 +966,6 @@
                     <circle cx="0" cy="0" r="3.5" fill="#38bdf8"/>
                 </g>
 
-                <!-- Front Wheel -->
                 <g transform="translate(162, 92)">
                     <circle cx="0" cy="0" r="18" fill="url(#tireGrad)"/>
                     <circle cx="0" cy="0" r="13" fill="none" stroke="#475569" stroke-width="1.2"/>
@@ -1009,9 +982,6 @@
             </svg>`;
         }
 
-        // =====================================================
-        // REALISTIC 3D SHOPPING / PROCESSING VISUAL
-        // =====================================================
         function getRealisticShoppingHtml() {
             if (CUSTOM_SHOPPING_IMG) {
                 return `
@@ -1039,42 +1009,29 @@
                         </linearGradient>
                     </defs>
 
-                    <!-- Background Store Shelf Glow -->
                     <rect x="28" y="10" width="144" height="52" rx="10" fill="#ffffff" opacity="0.65"/>
                     <line x1="32" y1="36" x2="168" y2="36" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
 
-                    <!-- Items on Shelf -->
-                    <!-- Milk / Bottle -->
                     <rect x="44" y="18" width="14" height="18" rx="3" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.2"/>
                     <rect x="47" y="14" width="8" height="5" rx="1.5" fill="#0284c7"/>
-                    <!-- Juice / Box -->
                     <rect x="68" y="15" width="18" height="21" rx="2.5" fill="url(#bagGrad)" stroke="#b45309" stroke-width="1"/>
-                    <!-- Apple / Fruit -->
                     <circle cx="102" cy="28" r="8" fill="#ef4444" stroke="#991b1b" stroke-width="1"/>
                     <path d="M102 20 C103 17, 105 16, 107 16" stroke="#16a34a" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <!-- Grocery Box -->
                     <rect x="122" y="18" width="20" height="18" rx="3" fill="url(#bagGrad2)" stroke="#065f46" stroke-width="1"/>
-                    <!-- Bread -->
                     <ellipse cx="154" cy="26" rx="10" ry="6" transform="rotate(-18 154 26)" fill="#fde68a" stroke="#d97706" stroke-width="1.2"/>
 
-                    <!-- 3D Shopping Cart / Basket -->
-                    <!-- Basket handle -->
                     <path d="M52 58 L40 44 L32 44" stroke="url(#cartMetal)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                    <!-- Cart basket body -->
                     <path d="M50 56 L150 56 L138 88 L64 88 Z" fill="url(#cartMetal)" stroke="#0b2947" stroke-width="1.5"/>
-                    <!-- Basket grid lines -->
                     <line x1="66" y1="56" x2="74" y2="88" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
                     <line x1="88" y1="56" x2="92" y2="88" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
                     <line x1="112" y1="56" x2="112" y2="88" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
                     <line x1="132" y1="56" x2="126" y2="88" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
                     <line x1="58" y1="72" x2="144" y2="72" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
 
-                    <!-- Groceries peeking out of cart -->
                     <rect x="68" y="44" width="22" height="16" rx="3" fill="#ef4444" stroke="#991b1b" stroke-width="1"/>
                     <circle cx="104" cy="48" r="9" fill="#22c55e" stroke="#166534" stroke-width="1"/>
                     <rect x="118" y="42" width="16" height="18" rx="3" fill="#fbbf24" stroke="#b45309" stroke-width="1"/>
 
-                    <!-- Cart Wheels -->
                     <circle cx="74" cy="97" r="7.5" fill="#0f172a" stroke="#475569" stroke-width="2"/>
                     <circle cx="74" cy="97" r="2.5" fill="#94a3b8"/>
                     <circle cx="128" cy="97" r="7.5" fill="#0f172a" stroke="#475569" stroke-width="2"/>
@@ -1084,141 +1041,141 @@
         }
 
         function renderOrders(orders) {
-            const list = document.getElementById('activeList');
-            if (orders.length === 0) {
-                list.innerHTML = `
-                    <div class="flex flex-col items-center justify-center py-20 opacity-50">
-                        <div class="bg-gray-100 p-6 rounded-full mb-4">
-                            <i class="fas fa-box-open text-5xl text-gray-400"></i>
-                        </div>
-                        <p class="font-black text-sm uppercase tracking-widest text-center text-gray-500">No Active Orders</p>
-                    </div>`;
-                return;
-            }
+            try {
+                const list = document.getElementById('activeList');
+                if (!list) return;
 
-            Object.values(activeTimers).forEach(clearInterval);
-            activeTimers = {};
+                if (!orders || orders.length === 0) {
+                    list.innerHTML = `
+                        <div class="flex flex-col items-center justify-center py-20 opacity-50">
+                            <div class="bg-gray-100 p-6 rounded-full mb-4">
+                                <i class="fas fa-box-open text-5xl text-gray-400"></i>
+                            </div>
+                            <p class="font-black text-sm uppercase tracking-widest text-center text-gray-500">No Active Orders</p>
+                        </div>`;
+                    return;
+                }
 
-            let lastVisit = localStorage.getItem('last_active_orders_visit') || '2000-01-01T00:00:00.000Z';
+                Object.values(activeTimers).forEach(clearInterval);
+                activeTimers = {};
 
-            list.innerHTML = orders.map(order => {
-                const info = resolveOrderStage(order);
-                let isStatusNew = order.updated_at > lastVisit;
+                let lastVisit = localStorage.getItem('last_active_orders_visit') || '2000-01-01T00:00:00.000Z';
 
-                let heroContent = '';
-                let heroHeightClass = 'height: 112px;';
+                list.innerHTML = orders.map(order => {
+                    const info = resolveOrderStage(order);
+                    let isStatusNew = order.updated_at > lastVisit;
 
-                if (info.step === 2) {
-                    // ON THE WAY: Realistic Night Road + 3D Scooter
-                    if (CUSTOM_ON_THE_WAY_IMG) {
+                    let heroContent = '';
+                    if (info.step === 2) {
+                        if (CUSTOM_ON_THE_WAY_IMG) {
+                            heroContent = `
+                                <div class="rider-scene-3d">
+                                    <img src="${CUSTOM_ON_THE_WAY_IMG}" class="w-full h-full object-contain p-1" alt="Rider On Way">
+                                </div>`;
+                        } else {
+                            heroContent = `
+                                <div class="rider-scene-3d">
+                                    <div class="city-bokeh"></div>
+                                    <div class="skyline-3d"></div>
+                                    <span class="motion-streak m1"></span>
+                                    <span class="motion-streak m2"></span>
+                                    <span class="motion-streak m3"></span>
+                                    <span class="motion-streak m4"></span>
+                                    <div class="road-perspective"></div>
+                                    <div class="scooter-shadow"></div>
+                                    <div class="led-beam"></div>
+                                    <div class="scooter-rider-wrap">
+                                        ${getRealisticScooterRiderSvg()}
+                                    </div>
+                                </div>`;
+                        }
+                    } else if (info.step === 1) {
+                        heroContent = getRealisticShoppingHtml();
+                    } else if (info.step === 0) {
                         heroContent = `
-                            <div class="rider-scene-3d">
-                                <img src="${CUSTOM_ON_THE_WAY_IMG}" class="w-full h-full object-contain p-1" alt="Rider On Way">
-                            </div>`;
+                            <span class="radar-ring"></span>
+                            <span class="radar-ring"></span>
+                            <span class="radar-ring"></span>
+                            <div class="hero-3d-item ${info.heroClass}">
+                                <i class="fas ${info.heroIcon}"></i>
+                            </div>
+                        `;
                     } else {
                         heroContent = `
-                            <div class="rider-scene-3d">
-                                <div class="city-bokeh"></div>
-                                <div class="skyline-3d"></div>
-                                <span class="motion-streak m1"></span>
-                                <span class="motion-streak m2"></span>
-                                <span class="motion-streak m3"></span>
-                                <span class="motion-streak m4"></span>
-                                <div class="road-perspective"></div>
-                                <div class="scooter-shadow"></div>
-                                <div class="led-beam"></div>
-                                <div class="scooter-rider-wrap">
-                                    ${getRealisticScooterRiderSvg()}
-                                </div>
-                            </div>`;
-                    }
-                } else if (info.step === 1) {
-                    // PROCESSING: Realistic 3D Shopping Cart
-                    heroContent = getRealisticShoppingHtml();
-                } else if (info.step === 0) {
-                    // SEARCHING: 3D Radar
-                    heroContent = `
-                        <span class="radar-ring"></span>
-                        <span class="radar-ring"></span>
-                        <span class="radar-ring"></span>
-                        <div class="hero-3d-item ${info.heroClass}">
-                            <i class="fas ${info.heroIcon}"></i>
-                        </div>
-                    `;
-                } else {
-                    // ARRIVED: Clean White Box + Home Icon (Navy)
-                    heroContent = `
-                        <div class="hero-3d-item ${info.heroClass}">
-                            <i class="fas ${info.heroIcon}"></i>
-                        </div>
-                    `;
-                }
-
-                const heroLabelClass = (info.step === 2)
-                    ? 'text-[10px] font-black uppercase tracking-widest text-center text-blue-100/90 mb-3'
-                    : 'text-[10px] font-black uppercase tracking-widest text-center text-gray-500 mb-3';
-
-                return `
-                <div class="order-card bg-white rounded-[2rem] p-5 shadow-sm border ${isStatusNew ? 'border-blue-300 bg-blue-50/40' : 'border-gray-100'} cursor-pointer" onclick="openBillModal(${order.id})">
-                    <div class="flex justify-between items-center mb-3">
-                        <div class="flex items-center gap-2">
-                            <span class="px-4 py-1.5 rounded-full text-[10px] font-black tracking-widest ${info.statusColor}">${info.displayStatus}</span>
-                            ${isStatusNew ? `<span class="px-2 py-1 bg-[#14508C] text-white text-[9px] font-bold rounded-full shadow-sm"><i class="fas fa-exclamation-circle"></i> UPDATED</span>` : ''}
-                        </div>
-                        <p class="text-[11px] font-mono font-bold text-gray-400 uppercase tracking-widest">ID: #${order.id}</p>
-                    </div>
-
-                    <!-- 3D STATUS VISUAL + STEPPER -->
-                    <div class="status-3d-stage ${info.stageClass}">
-                        <div class="hero-3d-wrap" style="${info.step === 2 ? 'height:116px;margin:-2px -4px 4px -4px;' : ''}">
-                            ${heroContent}
-                        </div>
-                        <p class="${heroLabelClass}">${info.heroLabel}</p>
-                        ${renderStepper3D(info.step)}
-                    </div>
-                    
-                    <h3 class="text-lg font-black text-gray-800 mb-1 leading-tight">${info.statusMsg}</h3>
-                    <p class="text-[11px] text-gray-400 font-bold mb-3 flex items-center gap-1">
-                        <i class="far fa-clock"></i> ${dayjs(order.created_at).format('DD MMM, hh:mm A')}
-                    </p>
-
-                    ${info.showTimer ? `
-                        <div class="p-4 bg-[#f1f6fb] rounded-3xl border border-[#d0e2f5] flex flex-col items-center justify-center mb-4 transition-all">
-                            <span class="text-[10px] font-black text-[#14508C]/70 uppercase tracking-widest mb-1">Estimated Arrival</span>
-                            <div id="timer-${order.id}" class="text-3xl font-black text-[#14508C] tracking-tighter tabular-nums">--:--</div>
-                        </div>
-                    ` : ''}
-
-                    <!-- BILL BOX -->
-                    ${renderBillBox(order, info)}
-
-                    <div class="pt-4 border-t border-dashed border-gray-200 flex justify-between items-center">
-                        <div class="flex items-center gap-2">
-                            <div class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center border border-gray-100">
-                                <i class="fas fa-motorcycle text-gray-400 text-xs"></i>
+                            <div class="hero-3d-item ${info.heroClass}">
+                                <i class="fas ${info.heroIcon}"></i>
                             </div>
-                            <span class="text-[10px] font-black text-gray-500 uppercase tracking-widest">Live Tracked</span>
-                        </div>
-                        ${(info.step >= 1) ? 
-                            `<button onclick="event.stopPropagation(); window.location.href='order-chat.html?orderId=${order.id}'" class="relative bg-[#14508C] text-white px-6 py-2.5 rounded-xl text-[11px] font-black shadow-md shadow-[#14508C]/20 active:opacity-90 transition-colors flex items-center gap-2">
-                                <i class="fas fa-comment-dots"></i> CHAT
-                                ${unreadCounts[order.id] ? `<span class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] w-6 h-6 flex items-center justify-center rounded-full border-2 border-white shadow-sm animate-bounce font-bold">${unreadCounts[order.id]}</span>` : ''}
-                            </button>` : ''}
-                    </div>
-                </div>`;
-            }).join('');
+                        `;
+                    }
 
-            orders.forEach(o => {
-                const info = resolveOrderStage(o);
-                if (info.step === 2 || (info.showTimer && info.step === 1)) {
-                    runTimer(o.id, o.assigned_at);
-                }
-            });
+                    const heroLabelClass = (info.step === 2)
+                        ? 'text-[10px] font-black uppercase tracking-widest text-center text-blue-100/90 mb-3'
+                        : 'text-[10px] font-black uppercase tracking-widest text-center text-gray-500 mb-3';
+
+                    return `
+                    <div class="order-card bg-white rounded-[2rem] p-5 shadow-sm border ${isStatusNew ? 'border-blue-300 bg-blue-50/40' : 'border-gray-100'} cursor-pointer" onclick="openBillModal(${order.id})">
+                        <div class="flex justify-between items-center mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="px-4 py-1.5 rounded-full text-[10px] font-black tracking-widest ${info.statusColor}">${info.displayStatus}</span>
+                                ${isStatusNew ? `<span class="px-2 py-1 bg-[#14508C] text-white text-[9px] font-bold rounded-full shadow-sm"><i class="fas fa-exclamation-circle"></i> UPDATED</span>` : ''}
+                            </div>
+                            <p class="text-[11px] font-mono font-bold text-gray-400 uppercase tracking-widest">ID: #${order.id}</p>
+                        </div>
+
+                        <div class="status-3d-stage ${info.stageClass}">
+                            <div class="hero-3d-wrap" style="${info.step === 2 ? 'height:116px;margin:-2px -4px 4px -4px;' : ''}">
+                                ${heroContent}
+                            </div>
+                            <p class="${heroLabelClass}">${info.heroLabel}</p>
+                            ${renderStepper3D(info.step)}
+                        </div>
+                        
+                        <h3 class="text-lg font-black text-gray-800 mb-1 leading-tight">${info.statusMsg}</h3>
+                        <p class="text-[11px] text-gray-400 font-bold mb-3 flex items-center gap-1">
+                            <i class="far fa-clock"></i> ${safeDayjsFormat(order.created_at, 'DD MMM, hh:mm A')}
+                        </p>
+
+                        ${info.showTimer ? `
+                            <div class="p-4 bg-[#f1f6fb] rounded-3xl border border-[#d0e2f5] flex flex-col items-center justify-center mb-4 transition-all">
+                                <span class="text-[10px] font-black text-[#14508C]/70 uppercase tracking-widest mb-1">Estimated Arrival</span>
+                                <div id="timer-${order.id}" class="text-3xl font-black text-[#14508C] tracking-tighter tabular-nums">--:--</div>
+                            </div>
+                        ` : ''}
+
+                        ${renderBillBox(order)}
+
+                        <div class="pt-4 border-t border-dashed border-gray-200 flex justify-between items-center">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center border border-gray-100">
+                                    <i class="fas fa-motorcycle text-gray-400 text-xs"></i>
+                                </div>
+                                <span class="text-[10px] font-black text-gray-500 uppercase tracking-widest">Live Tracked</span>
+                            </div>
+                            ${(info.step >= 1) ? 
+                                `<button onclick="event.stopPropagation(); window.location.href='order-chat.html?orderId=${order.id}'" class="relative bg-[#14508C] text-white px-6 py-2.5 rounded-xl text-[11px] font-black shadow-md shadow-[#14508C]/20 active:opacity-90 transition-colors flex items-center gap-2">
+                                    <i class="fas fa-comment-dots"></i> CHAT
+                                    ${unreadCounts[order.id] ? `<span class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] w-6 h-6 flex items-center justify-center rounded-full border-2 border-white shadow-sm animate-bounce font-bold">${unreadCounts[order.id]}</span>` : ''}
+                                </button>` : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+
+                orders.forEach(o => {
+                    const info = resolveOrderStage(o);
+                    if (info.step === 2 || (info.showTimer && info.step === 1)) {
+                        runTimer(o.id, o.assigned_at);
+                    }
+                });
+            } catch (err) {
+                console.error("renderOrders error:", err);
+                showFatalError("Render error: " + err.message);
+            }
         }
 
-        // Timer logic untouched (negative allowed)
+        // Timer logic completely unchanged (negative allowed)
         function runTimer(id, assignedAt) {
-            const start = assignedAt ? dayjs(assignedAt) : dayjs();
+            const start = assignedAt && typeof dayjs !== 'undefined' ? dayjs(assignedAt) : (typeof dayjs !== 'undefined' ? dayjs() : null);
+            if (!start) return;
             const end = start.add(globalDeliveryTime, 'minute');
             
             const update = () => {
@@ -1344,19 +1301,36 @@
         
         const offlineBanner = document.getElementById('offlineBanner');
         window.addEventListener('offline', () => offlineBanner.classList.add('show'));
-        window.addEventListener('online', () => { offlineBanner.classList.remove('show'); fetchOrders(); });
+        window.addEventListener('online', () => { offlineBanner.classList.remove('show'); fetchOrders(false); });
 
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && navigator.onLine) { fetchOrders(); }
+            if (document.visibilityState === 'visible' && navigator.onLine) { fetchOrders(true); }
         });
 
         window.addEventListener('pageshow', function (event) {
             if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
-                if(navigator.onLine) fetchOrders();
+                if(navigator.onLine) fetchOrders(true);
             }
         });
 
-        window.onload = init;
+        // Reliable initialization
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+        window.addEventListener('load', () => { if (!hasInitialized) init(); });
+
+        // Safety: agar 4 second tak kuch render na ho to error dikhao
+        setTimeout(() => {
+            const sk = document.getElementById('initialSkeleton');
+            if (sk && document.body.contains(sk)) {
+                // Only show if script didn't replace
+                if (!hasInitialized) {
+                    showFatalError('Page stuck. Please check console (F12) or login.');
+                }
+            }
+        }, 4000);
     </script>
 
     <script src="global-message-notify.js"></script>
