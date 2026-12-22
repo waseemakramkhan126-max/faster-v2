@@ -37,6 +37,21 @@
 
         #fullMediaView { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 10000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
 
+        /* ===== COMPACT CONTAINER WIDTH ===== */
+        main {
+            max-width: 390px;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 12px 12px 24px;
+        }
+
+        .order-card {
+            width: 100%;
+            padding: 14px;
+            border-radius: 1.6rem;
+        }
+
         /* =====================================================
            3D ORDER STATUS STAGE
            ===================================================== */
@@ -44,12 +59,16 @@
             position: relative;
             perspective: 700px;
             background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f1f6fb 100%);
-            border-radius: 20px;
-            padding: 12px 12px 12px;
-            margin-bottom: 14px;
+            border-radius: 18px;
+            padding: 10px 8px 10px;
+            margin-bottom: 12px;
             border: 1px solid rgba(148, 163, 184, 0.22);
             overflow: hidden;
             box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 6px 16px -10px rgba(15,23,42,0.12);
+            width: 100%;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
         }
         .status-3d-stage.arrived-stage {
             background: linear-gradient(135deg, #f8fbff 0%, #eef5fc 100%);
@@ -59,29 +78,35 @@
             background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #fff7ed 100%);
             border-color: rgba(245, 158, 11, 0.22);
         }
-        /* ✅ EXACT BLACK MATCH FOR BIKE BACKGROUND */
         .status-3d-stage.ontheway-stage {
             background: #000000;
-            border-color: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.14);
         }
 
         .hero-3d-wrap {
             display: flex;
             align-items: center;
             justify-content: center;
-            height: 112px;
+            height: 98px;
             perspective: 500px;
             margin-bottom: 4px;
             position: relative;
         }
+
+        /* ON THE WAY hero height */
+        .status-3d-stage.ontheway-stage .hero-3d-wrap {
+            height: 114px;
+            margin: 0 0 4px 0;
+        }
+
         .hero-3d-item {
-            width: 64px;
-            height: 64px;
-            border-radius: 20px;
+            width: 58px;
+            height: 58px;
+            border-radius: 18px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 28px;
+            font-size: 25px;
             transform-style: preserve-3d;
             animation: float3d 2.8s ease-in-out infinite;
             position: relative;
@@ -107,8 +132,8 @@
 
         .radar-ring {
             position: absolute;
-            width: 66px;
-            height: 66px;
+            width: 60px;
+            height: 60px;
             border-radius: 50%;
             border: 2px solid rgba(245, 158, 11, 0.45);
             animation: radarPulse 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
@@ -122,44 +147,43 @@
         }
 
         /* =====================================================
-           SEAMLESS PURE BLACK STAGE + MATCHING BLACK ROAD
+           SEAMLESS PURE BLACK STAGE + COMPACT BIKE (NO HELMET CUT)
            ===================================================== */
         .rider-cinematic-stage {
             position: absolute;
             inset: 0;
             overflow: hidden;
-            border-radius: 20px;
+            border-radius: 18px;
             background: #000000;
         }
 
-        /* Subtle dark speed lines only (no dots, no blue box contrast) */
         .bg-speed-line {
             position: absolute;
-            height: 2px;
+            height: 1.5px;
             border-radius: 99px;
             background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
             animation: streakRush 0.32s linear infinite;
             z-index: 2;
             pointer-events: none;
         }
-        .bg-speed-line.bl1 { top: 24%; width: 95px; animation-delay: 0s; }
-        .bg-speed-line.bl2 { top: 42%; width: 130px; animation-delay: 0.08s; }
-        .bg-speed-line.bl3 { top: 58%; width: 105px; animation-delay: 0.16s; }
-        .bg-speed-line.bl4 { top: 72%; width: 85px; animation-delay: 0.04s; }
+        .bg-speed-line.bl1 { top: 24%; width: 75px; animation-delay: 0s; }
+        .bg-speed-line.bl2 { top: 42%; width: 105px; animation-delay: 0.08s; }
+        .bg-speed-line.bl3 { top: 58%; width: 85px; animation-delay: 0.16s; }
+        .bg-speed-line.bl4 { top: 72%; width: 65px; animation-delay: 0.04s; }
         @keyframes streakRush {
             0% { transform: translateX(130%); opacity: 0; }
             25% { opacity: 0.75; }
             100% { transform: translateX(-180%); opacity: 0; }
         }
 
-        /* Bike wrapper anchored directly on road line */
+        /* Bike zoomed out properly so helmet + wheels both safe */
         .bike-runner-box {
             position: absolute;
-            bottom: 22px;
+            bottom: 15px;
             left: 50%;
             transform: translateX(-50%);
-            width: 230px;
-            height: 138px;
+            width: 168px;
+            height: 104px;
             z-index: 5;
             display: flex;
             align-items: flex-end;
@@ -167,85 +191,80 @@
             pointer-events: none;
         }
 
-        /* Blurred speed ghost trail behind bike */
         .bike-ghost-trail {
             position: absolute;
             bottom: 0px;
             left: 50%;
-            width: 218px;
-            height: 136px;
+            width: 160px;
+            height: 102px;
             transform: translateX(-56%);
             object-fit: contain;
-            object-position: center bottom;
-            opacity: 0.28;
-            filter: blur(6px) brightness(1.15);
+            object-position: center center;
+            opacity: 0.25;
+            filter: blur(5px) brightness(1.15);
             animation: ghostTrailMove 0.24s ease-in-out infinite alternate;
             z-index: 1;
         }
         @keyframes ghostTrailMove {
-            0% { transform: translateX(-58%) scale(1.01); opacity: 0.3; }
-            100% { transform: translateX(-64%) scale(1.03); opacity: 0.14; }
+            0% { transform: translateX(-58%) scale(1.01); opacity: 0.28; }
+            100% { transform: translateX(-64%) scale(1.03); opacity: 0.12; }
         }
 
-        /* Main sharp bike image - blends seamlessly into pure black bg */
+        /* Main bike image: NO TOP MASK, only left-right fade into pure black */
         .bike-sharp-cutout {
             position: relative;
-            width: 222px;
-            height: 138px;
+            width: 164px;
+            height: 104px;
             object-fit: contain;
-            object-position: center bottom;
+            object-position: center center;
             z-index: 2;
-            /* Soft edge mask so any near-black edge blends into #000 */
-            -webkit-mask-image: radial-gradient(ellipse 88% 88% at 50% 55%, #000 76%, transparent 100%);
-            mask-image: radial-gradient(ellipse 88% 88% at 50% 55%, #000 76%, transparent 100%);
-            animation: bikeSuspensionRun 0.22s ease-in-out infinite alternate;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+            animation: bikeSuspensionRun 0.24s ease-in-out infinite alternate;
             will-change: transform;
-            filter: contrast(1.08) brightness(1.08) drop-shadow(0 6px 12px rgba(0,0,0,0.95));
+            filter: contrast(1.06) brightness(1.08) drop-shadow(0 4px 8px rgba(0,0,0,0.95));
         }
         @keyframes bikeSuspensionRun {
-            0% { transform: translateX(-3px) translateY(0px) rotate(-0.5deg); }
-            100% { transform: translateX(3px) translateY(-1px) rotate(0.4deg); }
+            0% { transform: translateX(-2.5px) translateY(0px) rotate(-0.4deg); }
+            100% { transform: translateX(2.5px) translateY(-1px) rotate(0.3deg); }
         }
 
-        /* Ground shadow right under tires */
         .bike-road-shadow {
             position: absolute;
-            bottom: 2px;
+            bottom: 1px;
             left: 50%;
             transform: translateX(-50%);
-            width: 185px;
-            height: 14px;
+            width: 136px;
+            height: 9px;
             border-radius: 50%;
-            background: radial-gradient(ellipse at center, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.55) 55%, transparent 82%);
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 55%, transparent 82%);
             z-index: 3;
         }
 
-        /* Wind / dust puffs near rear wheel */
         .wind-puff {
             position: absolute;
-            bottom: 28px;
-            left: 26%;
-            width: 42px;
-            height: 10px;
+            bottom: 20px;
+            left: 22%;
+            width: 30px;
+            height: 7px;
             border-radius: 50%;
-            background: radial-gradient(ellipse at center, rgba(226, 232, 240, 0.32), transparent 72%);
+            background: radial-gradient(ellipse at center, rgba(226, 232, 240, 0.3), transparent 72%);
             z-index: 4;
             animation: windRush 0.36s linear infinite;
             pointer-events: none;
         }
-        .wind-puff.wp2 { animation-delay: 0.18s; bottom: 20px; left: 32%; }
+        .wind-puff.wp2 { animation-delay: 0.18s; bottom: 14px; left: 28%; }
         @keyframes windRush {
-            0% { transform: translateX(25px) scale(0.7); opacity: 0; }
+            0% { transform: translateX(20px) scale(0.7); opacity: 0; }
             30% { opacity: 0.65; }
-            100% { transform: translateX(-115px) scale(1.4); opacity: 0; }
+            100% { transform: translateX(-95px) scale(1.4); opacity: 0; }
         }
 
-        /* ✅ Black Road Strip matching exact bike bg + fast yellow dashes only */
         .fast-road-strip {
             position: absolute;
             left: 0; right: 0; bottom: 0;
-            height: 24px;
-            background: linear-gradient(to bottom, #000000 0%, #050507 55%, #000000 100%);
+            height: 16px;
+            background: #000000;
             overflow: hidden;
             z-index: 6;
             pointer-events: none;
@@ -253,37 +272,37 @@
         .fast-road-strip::before {
             content: '';
             position: absolute;
-            top: 10px;
+            top: 5px;
             left: 0; right: 0;
-            height: 2px;
+            height: 1.5px;
             background: rgba(255, 255, 255, 0.14);
         }
         .fast-road-strip::after {
             content: '';
             position: absolute;
-            top: 9px;
+            top: 5px;
             left: 0; right: 0;
-            height: 5px;
+            height: 3.5px;
             background: repeating-linear-gradient(
                 90deg,
                 #facc15 0px,
-                #facc15 24px,
-                transparent 24px,
-                transparent 46px
+                #facc15 18px,
+                transparent 18px,
+                transparent 36px
             );
             animation: roadRush 0.14s linear infinite;
-            filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.85));
+            filter: drop-shadow(0 0 3px rgba(250, 204, 21, 0.85));
         }
         @keyframes roadRush {
             0% { transform: translateX(0); }
-            100% { transform: translateX(-46px); }
+            100% { transform: translateX(-36px); }
         }
 
-        /* REALISTIC 3D SHOPPING SCENE */
+        /* SHOPPING SCENE */
         .shopping-scene-3d {
             position: absolute;
             inset: 0;
-            border-radius: 20px;
+            border-radius: 18px;
             background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 55%, #dbeafe 100%);
             overflow: hidden;
             display: flex;
@@ -293,47 +312,49 @@
         .shopping-scene-3d::before {
             content: '';
             position: absolute;
-            bottom: 10px;
-            width: 150px;
-            height: 18px;
+            bottom: 8px;
+            width: 120px;
+            height: 14px;
             border-radius: 50%;
             background: radial-gradient(ellipse at center, rgba(20,80,140,0.22) 0%, transparent 72%);
         }
         .shopping-art {
-            width: 156px;
-            height: 92px;
+            width: 132px;
+            height: 78px;
             position: relative;
             z-index: 2;
             animation: shopFloat 2.4s ease-in-out infinite;
-            filter: drop-shadow(0 8px 10px rgba(20, 80, 140, 0.22));
+            filter: drop-shadow(0 6px 8px rgba(20, 80, 140, 0.22));
         }
         @keyframes shopFloat {
             0%, 100% { transform: translateY(0px) scale(1); }
-            50% { transform: translateY(-4px) scale(1.02); }
+            50% { transform: translateY(-3px) scale(1.02); }
         }
 
-        /* 4-Step Stepper */
+        /* =====================================================
+           BIGGER & CLEAR 4-STEP STEPPER
+           ===================================================== */
         .stepper-4 {
             display: flex;
             align-items: flex-start;
             justify-content: space-between;
             position: relative;
-            margin-top: 6px;
+            margin-top: 4px;
             padding: 0 2px;
         }
         .stepper-track {
             position: absolute;
-            top: 13px;
-            left: 16px;
-            right: 16px;
-            height: 4px;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            height: 3.5px;
             background: #cbd5e1;
             border-radius: 99px;
             z-index: 0;
             overflow: hidden;
         }
         .status-3d-stage.ontheway-stage .stepper-track {
-            background: rgba(255,255,255,0.16);
+            background: rgba(255,255,255,0.18);
         }
         .stepper-fill {
             height: 100%;
@@ -347,18 +368,18 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             flex: 1;
             text-align: center;
         }
         .step-circle {
-            width: 28px;
-            height: 28px;
+            width: 25px;
+            height: 25px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 900;
             background: #fff;
             border: 2.5px solid #cbd5e1;
@@ -410,7 +431,7 @@
             font-size: 8.5px;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.03em;
+            letter-spacing: 0.02em;
             color: #94a3b8;
             line-height: 1.15;
             white-space: nowrap;
@@ -420,97 +441,6 @@
         .status-3d-stage.arrived-stage .step-node.done .step-label,
         .status-3d-stage.arrived-stage .step-node.current .step-label {
             color: #14508C;
-        }
-                /* ===== COMPACT WIDTH & HEIGHT FIX ===== */
-        .status-3d-stage {
-            max-width: 255px !important;
-            width: 100% !important;
-            margin-left: auto !important;
-            margin-right: auto !important;
-            padding: 8px 6px 8px !important;
-            border-radius: 18px !important;
-        }
-        .status-3d-stage .hero-3d-wrap {
-            height: 98px !important;
-            margin: 0 0 4px 0 !important;
-        }
-        .status-3d-stage.ontheway-stage .hero-3d-wrap {
-            height: 104px !important;
-            margin: 0 0 4px 0 !important;
-        }
-
-        /* Bike compact */
-        .bike-runner-box {
-            width: 160px !important;
-            height: 100px !important;
-            bottom: 14px !important;
-        }
-        .bike-sharp-cutout {
-            width: 156px !important;
-            height: 100px !important;
-        }
-        .bike-ghost-trail {
-            width: 152px !important;
-            height: 98px !important;
-        }
-        .bike-road-shadow {
-            width: 128px !important;
-            height: 9px !important;
-            bottom: 1px !important;
-        }
-        .fast-road-strip {
-            height: 16px !important;
-        }
-        .fast-road-strip::before {
-            top: 6px !important;
-        }
-        .fast-road-strip::after {
-            top: 6px !important;
-            height: 3.5px !important;
-            background: repeating-linear-gradient(
-                90deg,
-                #facc15 0px,
-                #facc15 16px,
-                transparent 16px,
-                transparent 32px
-            ) !important;
-        }
-        .wind-puff {
-            bottom: 18px !important;
-            left: 22% !important;
-            width: 28px !important;
-            height: 7px !important;
-        }
-        .wind-puff.wp2 {
-            bottom: 12px !important;
-            left: 28% !important;
-        }
-
-        /* Compact Stepper */
-        .stepper-4 {
-            margin-top: 2px !important;
-        }
-        .stepper-track {
-            top: 10px !important;
-            left: 12px !important;
-            right: 12px !important;
-            height: 3px !important;
-        }
-        .step-circle {
-            width: 20px !important;
-            height: 20px !important;
-            font-size: 8px !important;
-            border-width: 2px !important;
-        }
-        .step-circle i {
-            font-size: 7px !important;
-        }
-        .step-node {
-            gap: 3px !important;
-        }
-        .step-label {
-            font-size: 6.5px !important;
-            letter-spacing: 0 !important;
         }
     </style>
 </head>
@@ -528,7 +458,7 @@
         <h1 class="text-xl font-black text-gray-800 tracking-tight">Active Orders</h1>
     </header>
 
-    <main class="p-4 flex-1">
+    <main class="flex-1">
         <div id="activeList" class="space-y-4">
             <div class="animate-pulse space-y-4" id="initialSkeleton">
                 <div class="h-36 bg-gray-200 rounded-[2.5rem]"></div>
@@ -563,7 +493,6 @@
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrYWJoaWtpemRsYmF2Zmt1YWx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0ODgyMjUsImV4cCI6MjA5MjA2NDIyNX0.iMlS6-M1aylW8K915LPYDHOg7qUxwu5GelH_CPHLP2U";
         const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        // ✅ Black-bg bike photo
         const RIDER_BIKE_JPEG = "./rider-bike.jpeg";
         const RIDER_BIKE_JPG  = "./rider-bike.jpg";
         const RIDER_BIKE_PNG  = "./rider-bike.png";
@@ -839,10 +768,10 @@
                 let inner = idx + 1;
                 if (idx < stepIndex) {
                     cls = 'done';
-                    inner = '<i class="fas fa-check text-[10px]"></i>';
+                    inner = '<i class="fas fa-check text-[9px]"></i>';
                 } else if (idx === stepIndex) {
                     cls = 'current';
-                    inner = idx === 3 ? '<i class="fas fa-check text-[10px]"></i>' : '<i class="fas fa-circle text-[6px]"></i>';
+                    inner = idx === 3 ? '<i class="fas fa-check text-[9px]"></i>' : '<i class="fas fa-circle text-[6px]"></i>';
                 }
                 return `
                     <div class="step-node ${cls}">
@@ -881,7 +810,7 @@
             ` : '';
 
             return `
-                <div class="mb-4 p-4 rounded-2xl bg-gradient-to-br from-[#f1f6fb] to-white border border-[#14508C]/20 shadow-sm">
+                <div class="mb-3 p-3.5 rounded-2xl bg-gradient-to-br from-[#f1f6fb] to-white border border-[#14508C]/20 shadow-sm">
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex-1 min-w-0">
                             <p class="text-[9px] font-black text-[#14508C]/70 uppercase tracking-widest mb-0.5">Total Bill Amount</p>
@@ -899,7 +828,7 @@
                             <i class="fas fa-check-circle mr-1"></i> Bill Ready
                         </span>
                         <button onclick="event.stopPropagation(); openBillModal(${order.id})"
-                                class="px-3.5 py-1.5 rounded-xl bg-[#14508C] text-white text-[10px] font-black uppercase tracking-wider active:opacity-90 shadow-sm flex items-center gap-1.5">
+                                class="px-3 py-1.5 rounded-xl bg-[#14508C] text-white text-[10px] font-black uppercase tracking-wider active:opacity-90 shadow-sm flex items-center gap-1.5">
                             <i class="fas fa-file-invoice"></i> View Full Bill
                         </button>
                     </div>
@@ -992,7 +921,6 @@
 
                     let heroContent = '';
                     if (info.step === 2) {
-                        // ✅ PURE BLACK MATCHED BIKE + ROAD (SEAMLESS)
                         heroContent = `
                             <div class="rider-cinematic-stage">
                                 <span class="bg-speed-line bl1"></span>
@@ -1034,52 +962,52 @@
                     }
 
                     const heroLabelClass = (info.step === 2)
-                        ? 'text-[10px] font-black uppercase tracking-widest text-center text-slate-300 mb-3'
-                        : 'text-[10px] font-black uppercase tracking-widest text-center text-gray-500 mb-3';
+                        ? 'text-[10px] font-black uppercase tracking-widest text-center text-slate-300 mb-2.5'
+                        : 'text-[10px] font-black uppercase tracking-widest text-center text-gray-500 mb-2.5';
 
                     return `
-                    <div class="order-card bg-white rounded-[2rem] p-5 shadow-sm border ${isStatusNew ? 'border-blue-300 bg-blue-50/40' : 'border-gray-100'} cursor-pointer" onclick="openBillModal(${order.id})">
-                        <div class="flex justify-between items-center mb-3">
+                    <div class="order-card bg-white rounded-[1.6rem] shadow-sm border ${isStatusNew ? 'border-blue-300 bg-blue-50/40' : 'border-gray-100'} cursor-pointer" onclick="openBillModal(${order.id})">
+                        <div class="flex justify-between items-center mb-2.5">
                             <div class="flex items-center gap-2">
-                                <span class="px-4 py-1.5 rounded-full text-[10px] font-black tracking-widest ${info.statusColor}">${info.displayStatus}</span>
+                                <span class="px-3.5 py-1 rounded-full text-[10px] font-black tracking-widest ${info.statusColor}">${info.displayStatus}</span>
                                 ${isStatusNew ? `<span class="px-2 py-1 bg-[#14508C] text-white text-[9px] font-bold rounded-full shadow-sm"><i class="fas fa-exclamation-circle"></i> UPDATED</span>` : ''}
                             </div>
                             <p class="text-[11px] font-mono font-bold text-gray-400 uppercase tracking-widest">ID: #${order.id}</p>
                         </div>
 
                         <div class="status-3d-stage ${info.stageClass}">
-                            <div class="hero-3d-wrap" style="${info.step === 2 ? 'height:106px;margin:0 0 4px 0;' : ''}">
+                            <div class="hero-3d-wrap">
                                 ${heroContent}
                             </div>
                             <p class="${heroLabelClass}">${info.heroLabel}</p>
                             ${renderStepper3D(info.step)}
                         </div>
                         
-                        <h3 class="text-lg font-black text-gray-800 mb-1 leading-tight">${info.statusMsg}</h3>
-                        <p class="text-[11px] text-gray-400 font-bold mb-3 flex items-center gap-1">
+                        <h3 class="text-base font-black text-gray-800 mb-1 leading-tight text-center">${info.statusMsg}</h3>
+                        <p class="text-[10.5px] text-gray-400 font-bold mb-3 flex items-center justify-center gap-1">
                             <i class="far fa-clock"></i> ${safeDayjsFormat(order.created_at, 'DD MMM, hh:mm A')}
                         </p>
 
                         ${info.showTimer ? `
-                            <div class="p-4 bg-[#f1f6fb] rounded-3xl border border-[#d0e2f5] flex flex-col items-center justify-center mb-4 transition-all">
-                                <span class="text-[10px] font-black text-[#14508C]/70 uppercase tracking-widest mb-1">Estimated Arrival</span>
-                                <div id="timer-${order.id}" class="text-3xl font-black text-[#14508C] tracking-tighter tabular-nums">--:--</div>
+                            <div class="p-3 bg-[#f1f6fb] rounded-2xl border border-[#d0e2f5] flex flex-col items-center justify-center mb-3 transition-all">
+                                <span class="text-[9.5px] font-black text-[#14508C]/70 uppercase tracking-widest mb-0.5">Estimated Arrival</span>
+                                <div id="timer-${order.id}" class="text-2xl font-black text-[#14508C] tracking-tighter tabular-nums">--:--</div>
                             </div>
                         ` : ''}
 
                         ${renderBillBox(order)}
 
-                        <div class="pt-4 border-t border-dashed border-gray-200 flex justify-between items-center">
+                        <div class="pt-3 border-t border-dashed border-gray-200 flex justify-between items-center">
                             <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center border border-gray-100">
-                                    <i class="fas fa-motorcycle text-gray-400 text-xs"></i>
+                                <div class="w-7 h-7 rounded-full bg-gray-50 flex items-center justify-center border border-gray-100">
+                                    <i class="fas fa-motorcycle text-gray-400 text-[11px]"></i>
                                 </div>
-                                <span class="text-[10px] font-black text-gray-500 uppercase tracking-widest">Live Tracked</span>
+                                <span class="text-[9.5px] font-black text-gray-500 uppercase tracking-widest">Live Tracked</span>
                             </div>
                             ${(info.step >= 1) ? 
-                                `<button onclick="event.stopPropagation(); window.location.href='order-chat.html?orderId=${order.id}'" class="relative bg-[#14508C] text-white px-6 py-2.5 rounded-xl text-[11px] font-black shadow-md shadow-[#14508C]/20 active:opacity-90 transition-colors flex items-center gap-2">
+                                `<button onclick="event.stopPropagation(); window.location.href='order-chat.html?orderId=${order.id}'" class="relative bg-[#14508C] text-white px-4 py-2 rounded-xl text-[10.5px] font-black shadow-md shadow-[#14508C]/20 active:opacity-90 transition-colors flex items-center gap-1.5">
                                     <i class="fas fa-comment-dots"></i> CHAT
-                                    ${unreadCounts[order.id] ? `<span class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] w-6 h-6 flex items-center justify-center rounded-full border-2 border-white shadow-sm animate-bounce font-bold">${unreadCounts[order.id]}</span>` : ''}
+                                    ${unreadCounts[order.id] ? `<span class="absolute -top-2 -right-2 bg-red-500 text-white text-[9px] w-5 h-5 flex items-center justify-center rounded-full border-2 border-white shadow-sm animate-bounce font-bold">${unreadCounts[order.id]}</span>` : ''}
                                 </button>` : ''}
                         </div>
                     </div>`;
