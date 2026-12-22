@@ -59,9 +59,10 @@
             background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #fff7ed 100%);
             border-color: rgba(245, 158, 11, 0.22);
         }
+        /* ✅ EXACT BLACK MATCH FOR BIKE BACKGROUND */
         .status-3d-stage.ontheway-stage {
-            background: #040810;
-            border-color: rgba(20, 80, 140, 0.35);
+            background: #000000;
+            border-color: rgba(255, 255, 255, 0.12);
         }
 
         .hero-3d-wrap {
@@ -121,64 +122,44 @@
         }
 
         /* =====================================================
-           REALISTIC BLACK-BG CUTOUT BIKE ON NIGHT ROAD
+           SEAMLESS PURE BLACK STAGE + MATCHING BLACK ROAD
            ===================================================== */
         .rider-cinematic-stage {
             position: absolute;
             inset: 0;
             overflow: hidden;
             border-radius: 20px;
-            background: radial-gradient(circle at 50% 38%, #0d1b30 0%, #050a14 62%, #02040a 100%);
+            background: #000000;
         }
 
-        /* Subtle moving city lights in background */
-        .night-city-lights {
-            position: absolute;
-            inset: 0 0 42px 0;
-            background-image:
-                radial-gradient(circle at 12% 65%, rgba(56,189,248,0.16) 0 4px, transparent 6px),
-                radial-gradient(circle at 26% 45%, rgba(251,191,36,0.16) 0 5px, transparent 7px),
-                radial-gradient(circle at 42% 72%, rgba(59,130,246,0.14) 0 4px, transparent 6px),
-                radial-gradient(circle at 68% 50%, rgba(251,191,36,0.15) 0 5px, transparent 7px),
-                radial-gradient(circle at 84% 68%, rgba(56,189,248,0.15) 0 4px, transparent 6px);
-            background-size: 220px 90px;
-            animation: cityLightsMove 2.2s linear infinite;
-            z-index: 1;
-            opacity: 0.85;
-        }
-        @keyframes cityLightsMove {
-            0% { background-position: 0 0; }
-            100% { background-position: -220px 0; }
-        }
-
-        /* Fast background speed lines */
+        /* Subtle dark speed lines only (no dots, no blue box contrast) */
         .bg-speed-line {
             position: absolute;
             height: 2px;
             border-radius: 99px;
-            background: linear-gradient(90deg, transparent, rgba(148, 197, 255, 0.45), transparent);
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
             animation: streakRush 0.32s linear infinite;
             z-index: 2;
             pointer-events: none;
         }
-        .bg-speed-line.bl1 { top: 24%; width: 110px; animation-delay: 0s; }
-        .bg-speed-line.bl2 { top: 42%; width: 150px; animation-delay: 0.08s; }
-        .bg-speed-line.bl3 { top: 60%; width: 120px; animation-delay: 0.16s; }
-        .bg-speed-line.bl4 { top: 74%; width: 95px; animation-delay: 0.04s; }
+        .bg-speed-line.bl1 { top: 24%; width: 95px; animation-delay: 0s; }
+        .bg-speed-line.bl2 { top: 42%; width: 130px; animation-delay: 0.08s; }
+        .bg-speed-line.bl3 { top: 58%; width: 105px; animation-delay: 0.16s; }
+        .bg-speed-line.bl4 { top: 72%; width: 85px; animation-delay: 0.04s; }
         @keyframes streakRush {
             0% { transform: translateX(130%); opacity: 0; }
-            25% { opacity: 0.85; }
+            25% { opacity: 0.75; }
             100% { transform: translateX(-180%); opacity: 0; }
         }
 
-        /* Bike wrapper anchored to road */
+        /* Bike wrapper anchored directly on road line */
         .bike-runner-box {
             position: absolute;
-            bottom: 16px;
+            bottom: 22px;
             left: 50%;
             transform: translateX(-50%);
             width: 230px;
-            height: 124px;
+            height: 138px;
             z-index: 5;
             display: flex;
             align-items: flex-end;
@@ -189,93 +170,100 @@
         /* Blurred speed ghost trail behind bike */
         .bike-ghost-trail {
             position: absolute;
-            bottom: 2px;
+            bottom: 0px;
             left: 50%;
-            width: 224px;
-            height: 120px;
-            transform: translateX(-54%);
+            width: 218px;
+            height: 136px;
+            transform: translateX(-56%);
             object-fit: contain;
             object-position: center bottom;
-            opacity: 0.35;
-            filter: blur(5px) brightness(0.95);
+            opacity: 0.28;
+            filter: blur(6px) brightness(1.15);
             animation: ghostTrailMove 0.24s ease-in-out infinite alternate;
             z-index: 1;
         }
         @keyframes ghostTrailMove {
-            0% { transform: translateX(-56%) scale(1.01); opacity: 0.38; }
-            100% { transform: translateX(-62%) scale(1.03); opacity: 0.18; }
+            0% { transform: translateX(-58%) scale(1.01); opacity: 0.3; }
+            100% { transform: translateX(-64%) scale(1.03); opacity: 0.14; }
         }
 
-        /* Main sharp bike image - black background merged via radial mask */
+        /* Main sharp bike image - blends seamlessly into pure black bg */
         .bike-sharp-cutout {
             position: relative;
-            width: 230px;
-            height: 124px;
+            width: 222px;
+            height: 138px;
             object-fit: contain;
             object-position: center bottom;
             z-index: 2;
-            /* Feathered mask removes any rectangular edge */
-            -webkit-mask-image: radial-gradient(ellipse 78% 82% at 50% 54%, #000 66%, transparent 98%);
-            mask-image: radial-gradient(ellipse 78% 82% at 50% 54%, #000 66%, transparent 98%);
+            /* Soft edge mask so any near-black edge blends into #000 */
+            -webkit-mask-image: radial-gradient(ellipse 88% 88% at 50% 55%, #000 76%, transparent 100%);
+            mask-image: radial-gradient(ellipse 88% 88% at 50% 55%, #000 76%, transparent 100%);
             animation: bikeSuspensionRun 0.22s ease-in-out infinite alternate;
             will-change: transform;
-            filter: contrast(1.08) brightness(1.06) drop-shadow(0 6px 10px rgba(0,0,0,0.8));
+            filter: contrast(1.08) brightness(1.08) drop-shadow(0 6px 12px rgba(0,0,0,0.95));
         }
         @keyframes bikeSuspensionRun {
-            0% { transform: translateX(-3px) translateY(0px) rotate(-0.6deg); }
+            0% { transform: translateX(-3px) translateY(0px) rotate(-0.5deg); }
             100% { transform: translateX(3px) translateY(-1px) rotate(0.4deg); }
         }
 
-        /* Ground contact shadow right under tires */
+        /* Ground shadow right under tires */
         .bike-road-shadow {
             position: absolute;
-            bottom: -2px;
+            bottom: 2px;
             left: 50%;
             transform: translateX(-50%);
-            width: 190px;
+            width: 185px;
             height: 14px;
             border-radius: 50%;
-            background: radial-gradient(ellipse at center, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 55%, transparent 80%);
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.55) 55%, transparent 82%);
             z-index: 3;
         }
 
         /* Wind / dust puffs near rear wheel */
         .wind-puff {
             position: absolute;
-            bottom: 24px;
-            left: 28%;
+            bottom: 28px;
+            left: 26%;
             width: 42px;
             height: 10px;
             border-radius: 50%;
-            background: radial-gradient(ellipse at center, rgba(203, 213, 225, 0.45), transparent 72%);
+            background: radial-gradient(ellipse at center, rgba(226, 232, 240, 0.32), transparent 72%);
             z-index: 4;
             animation: windRush 0.36s linear infinite;
             pointer-events: none;
         }
-        .wind-puff.wp2 { animation-delay: 0.18s; bottom: 16px; left: 34%; }
+        .wind-puff.wp2 { animation-delay: 0.18s; bottom: 20px; left: 32%; }
         @keyframes windRush {
             0% { transform: translateX(25px) scale(0.7); opacity: 0; }
-            30% { opacity: 0.7; }
+            30% { opacity: 0.65; }
             100% { transform: translateX(-115px) scale(1.4); opacity: 0; }
         }
 
-        /* Bottom full-width asphalt road with fast yellow dashes */
+        /* ✅ Black Road Strip matching exact bike bg + fast yellow dashes only */
         .fast-road-strip {
             position: absolute;
             left: 0; right: 0; bottom: 0;
-            height: 28px;
-            background: linear-gradient(to bottom, rgba(15,23,42,0.65) 0%, #0f172a 45%, #020617 100%);
-            border-top: 1.5px solid rgba(255,255,255,0.28);
+            height: 24px;
+            background: linear-gradient(to bottom, #000000 0%, #050507 55%, #000000 100%);
             overflow: hidden;
             z-index: 6;
             pointer-events: none;
         }
-        .fast-road-strip::after {
+        .fast-road-strip::before {
             content: '';
             position: absolute;
             top: 10px;
             left: 0; right: 0;
-            height: 4px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.14);
+        }
+        .fast-road-strip::after {
+            content: '';
+            position: absolute;
+            top: 9px;
+            left: 0; right: 0;
+            height: 5px;
             background: repeating-linear-gradient(
                 90deg,
                 #facc15 0px,
@@ -284,7 +272,7 @@
                 transparent 46px
             );
             animation: roadRush 0.14s linear infinite;
-            filter: drop-shadow(0 0 4px rgba(250,204,21,0.85));
+            filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.85));
         }
         @keyframes roadRush {
             0% { transform: translateX(0); }
@@ -345,7 +333,7 @@
             overflow: hidden;
         }
         .status-3d-stage.ontheway-stage .stepper-track {
-            background: rgba(255,255,255,0.18);
+            background: rgba(255,255,255,0.16);
         }
         .stepper-fill {
             height: 100%;
@@ -484,7 +472,7 @@
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrYWJoaWtpemRsYmF2Zmt1YWx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0ODgyMjUsImV4cCI6MjA5MjA2NDIyNX0.iMlS6-M1aylW8K915LPYDHOg7qUxwu5GelH_CPHLP2U";
         const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        // ✅ NAYI BLACK-BG BIKE PHOTO ka naam yahan rakho (jo GitHub me upload karo)
+        // ✅ Black-bg bike photo
         const RIDER_BIKE_JPEG = "./rider-bike.jpeg";
         const RIDER_BIKE_JPG  = "./rider-bike.jpg";
         const RIDER_BIKE_PNG  = "./rider-bike.png";
@@ -913,10 +901,9 @@
 
                     let heroContent = '';
                     if (info.step === 2) {
-                        // ✅ BLACK-BG CUTOUT BIKE ON ROAD + SEAMLESS MASK + HIGH SPEED RUN
+                        // ✅ PURE BLACK MATCHED BIKE + ROAD (SEAMLESS)
                         heroContent = `
                             <div class="rider-cinematic-stage">
-                                <div class="night-city-lights"></div>
                                 <span class="bg-speed-line bl1"></span>
                                 <span class="bg-speed-line bl2"></span>
                                 <span class="bg-speed-line bl3"></span>
@@ -956,7 +943,7 @@
                     }
 
                     const heroLabelClass = (info.step === 2)
-                        ? 'text-[10px] font-black uppercase tracking-widest text-center text-blue-100 mb-3'
+                        ? 'text-[10px] font-black uppercase tracking-widest text-center text-slate-300 mb-3'
                         : 'text-[10px] font-black uppercase tracking-widest text-center text-gray-500 mb-3';
 
                     return `
@@ -970,7 +957,7 @@
                         </div>
 
                         <div class="status-3d-stage ${info.stageClass}">
-                            <div class="hero-3d-wrap" style="${info.step === 2 ? 'height:152px;margin:-2px -4px 6px -4px;' : ''}">
+                            <div class="hero-3d-wrap" style="${info.step === 2 ? 'height:164px;margin:-2px -6px 6px -6px;' : ''}">
                                 ${heroContent}
                             </div>
                             <p class="${heroLabelClass}">${info.heroLabel}</p>
