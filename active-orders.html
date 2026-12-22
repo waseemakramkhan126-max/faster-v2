@@ -102,19 +102,6 @@
             color: #fff;
             box-shadow: 0 10px 20px -6px rgba(37, 99, 235, 0.45), inset 0 2px 4px rgba(255,255,255,0.45);
         }
-        .hero-ontheway {
-            background: linear-gradient(145deg, #34d399, #059669);
-            color: #fff;
-            box-shadow: 0 10px 20px -6px rgba(5, 150, 105, 0.45), inset 0 2px 4px rgba(255,255,255,0.45);
-            animation: bikeZoom 0.45s ease-in-out infinite;
-        }
-
-        @keyframes bikeZoom {
-            0% { transform: translateX(-2px) translateY(0px) rotate(-4deg) scale(1.02); }
-            50% { transform: translateX(2px) translateY(-2px) rotate(-7deg) scale(1.05); }
-            100% { transform: translateX(-2px) translateY(0px) rotate(-4deg) scale(1.02); }
-        }
-
         .hero-arrived {
             background: #ffffff;
             color: #14508C;
@@ -139,7 +126,10 @@
             100% { transform: scale(2.1); opacity: 0; }
         }
 
-        .speed-lines {
+        /* =====================================================
+           ON THE WAY: Bike Directly on Road (No Box)
+           ===================================================== */
+        .ontheway-scene {
             position: absolute;
             inset: 0;
             pointer-events: none;
@@ -151,15 +141,13 @@
             height: 3px;
             border-radius: 99px;
             background: linear-gradient(90deg, transparent, rgba(5, 150, 105, 0.55), transparent);
-            animation: speedFast 0.48s linear infinite;
+            animation: speedFast 0.45s linear infinite;
         }
         .speed-line.s1 { top: 22%; width: 85px; animation-delay: 0s; }
         .speed-line.s2 { top: 36%; width: 120px; animation-delay: 0.12s; }
         .speed-line.s3 { top: 50%; width: 95px; animation-delay: 0.24s; }
         .speed-line.s4 { top: 64%; width: 130px; animation-delay: 0.08s; }
-        .speed-line.s5 { top: 78%; width: 75px; animation-delay: 0.32s; }
-        .speed-line.s6 { top: 88%; width: 105px; animation-delay: 0.18s; }
-
+        .speed-line.s5 { top: 76%; width: 75px; animation-delay: 0.32s; }
         @keyframes speedFast {
             0% { transform: translateX(130%); opacity: 0; }
             20% { opacity: 1; }
@@ -168,12 +156,13 @@
 
         .road-track {
             position: absolute;
-            bottom: 8px;
-            left: 10%;
-            right: 10%;
+            bottom: 14px;
+            left: 8%;
+            right: 8%;
             height: 3px;
             overflow: hidden;
             z-index: 1;
+            border-radius: 99px;
         }
         .road-track::after {
             content: '';
@@ -181,16 +170,41 @@
             inset: 0;
             background: repeating-linear-gradient(
                 90deg,
-                rgba(5, 150, 105, 0.45) 0px,
-                rgba(5, 150, 105, 0.45) 14px,
-                transparent 14px,
-                transparent 28px
+                rgba(5, 150, 105, 0.55) 0px,
+                rgba(5, 150, 105, 0.55) 16px,
+                transparent 16px,
+                transparent 32px
             );
-            animation: roadMove 0.4s linear infinite;
+            animation: roadMove 0.32s linear infinite;
         }
         @keyframes roadMove {
             0% { transform: translateX(0); }
-            100% { transform: translateX(-28px); }
+            100% { transform: translateX(-32px); }
+        }
+
+        .bike-road-wrap {
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .bike-road-icon {
+            font-size: 44px;
+            color: #059669;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            filter: drop-shadow(0 6px 8px rgba(5,150,105,0.35));
+            animation: bikeRace 0.34s ease-in-out infinite;
+            transform-origin: center bottom;
+        }
+        @keyframes bikeRace {
+            0%, 100% { transform: translateX(-5px) translateY(0px) rotate(-5deg) scale(1.06); }
+            50% { transform: translateX(5px) translateY(-3px) rotate(-10deg) scale(1.12); }
         }
 
         /* 4-Step 3D Stepper */
@@ -526,7 +540,7 @@
                         showTimer: true,
                         heroClass: 'hero-ontheway',
                         heroIcon: 'fa-motorcycle',
-                        heroLabel: 'Fast delivery in progress'
+                        heroLabel: 'Rider Is On the Way'
                     };
                 } else {
                     return {
@@ -599,25 +613,11 @@
             const totalBill = parseFloat(order.bill_amount || 0);
             const hasBill = totalBill > 0;
 
-            // Processing ke waqt bill abhi nahi bana
+            // Processing ke waqt bill abhi nahi bana -> kuch mat dikhao
             if (!hasBill) {
-                if (info.step === 1) {
-                    return `
-                        <div class="mb-4 p-3.5 rounded-2xl bg-blue-50/70 border border-blue-100 flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-                                <i class="fas fa-receipt text-sm"></i>
-                            </div>
-                            <div>
-                                <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest">Bill Updating...</p>
-                                <p class="text-xs font-bold text-gray-700 mt-0.5">Rider items purchase kar raha hai. Final bill yahan turant update hoga.</p>
-                            </div>
-                        </div>
-                    `;
-                }
                 return '';
             }
 
-            // Jab bill ban gaya hai
             const billThumb = order.bill_image ? `
                 <div class="shrink-0">
                     <img src="${order.bill_image}" 
@@ -675,20 +675,40 @@
                 const info = resolveOrderStage(order);
                 let isStatusNew = order.updated_at > lastVisit;
 
-                let heroExtras = '';
-                if (info.step === 0) {
-                    heroExtras = `<span class="radar-ring"></span><span class="radar-ring"></span><span class="radar-ring"></span>`;
-                } else if (info.step === 2) {
-                    heroExtras = `
-                        <div class="speed-lines">
+                // Hero visual content based on stage
+                let heroContent = '';
+                if (info.step === 2) {
+                    // 🔥 ON THE WAY: Bike directly on road (no box)
+                    heroContent = `
+                        <div class="ontheway-scene">
                             <span class="speed-line s1"></span>
                             <span class="speed-line s2"></span>
                             <span class="speed-line s3"></span>
                             <span class="speed-line s4"></span>
                             <span class="speed-line s5"></span>
-                            <span class="speed-line s6"></span>
+                            <div class="road-track"></div>
+                            <div class="bike-road-wrap">
+                                <i class="fas fa-motorcycle bike-road-icon"></i>
+                            </div>
                         </div>
-                        <div class="road-track"></div>`;
+                    `;
+                } else if (info.step === 0) {
+                    // Searching: radar rings + amber box
+                    heroContent = `
+                        <span class="radar-ring"></span>
+                        <span class="radar-ring"></span>
+                        <span class="radar-ring"></span>
+                        <div class="hero-3d-item ${info.heroClass}">
+                            <i class="fas ${info.heroIcon}"></i>
+                        </div>
+                    `;
+                } else {
+                    // Processing / Arrived: box icon
+                    heroContent = `
+                        <div class="hero-3d-item ${info.heroClass}">
+                            <i class="fas ${info.heroIcon}"></i>
+                        </div>
+                    `;
                 }
 
                 return `
@@ -704,10 +724,7 @@
                     <!-- 3D STATUS VISUAL + STEPPER -->
                     <div class="status-3d-stage ${info.stageClass}">
                         <div class="hero-3d-wrap">
-                            ${heroExtras}
-                            <div class="hero-3d-item ${info.heroClass}">
-                                <i class="fas ${info.heroIcon}"></i>
-                            </div>
+                            ${heroContent}
                         </div>
                         <p class="text-[10px] font-black uppercase tracking-widest text-center text-gray-500 mb-3">${info.heroLabel}</p>
                         ${renderStepper3D(info.step)}
@@ -725,7 +742,7 @@
                         </div>
                     ` : ''}
 
-                    <!-- 🔥 BILL BOX (Yahan customer ko bill dikhega) -->
+                    <!-- BILL BOX -->
                     ${renderBillBox(order, info)}
 
                     <div class="pt-4 border-t border-dashed border-gray-200 flex justify-between items-center">
