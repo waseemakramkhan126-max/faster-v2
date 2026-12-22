@@ -121,92 +121,76 @@
         }
 
         /* =====================================================
-           CINEMATIC REALISTIC RIDER ON THE WAY SCENE
+           REAL PHOTO DELIVERY BIKE SCENE (No Crop + Smooth Ride)
            ===================================================== */
         .rider-cinematic-stage {
             position: absolute;
             inset: 0;
             overflow: hidden;
             border-radius: 20px;
-            background: linear-gradient(180deg, #0b1324 0%, #172b4d 50%, #0f172a 100%);
+            background: #0f172a;
         }
 
-        .rider-cinematic-img {
+        /* Blurred copy of same image fills any side gaps */
+        .rider-bg-blur {
+            position: absolute;
+            inset: -10%;
+            width: 120%;
+            height: 120%;
+            object-fit: cover;
+            object-position: center;
+            filter: blur(14px) brightness(0.62) saturate(1.1);
+            transform: scale(1.1);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Main sharp bike image - full bike visible with smooth glide */
+        .rider-bike-sharp {
+            position: absolute;
+            inset: 0;
             width: 100%;
             height: 100%;
-            object-fit: cover;
-            object-position: center 58%;
-            animation: cinematicRide 2.6s ease-in-out infinite alternate;
+            object-fit: contain;
+            object-position: center bottom;
+            z-index: 2;
+            animation: smoothBikeGlide 1.35s ease-in-out infinite alternate;
             will-change: transform;
+            filter: drop-shadow(0 6px 10px rgba(0,0,0,0.45));
         }
-        @keyframes cinematicRide {
-            0% { transform: scale(1.06) translateX(-1.5%); }
-            100% { transform: scale(1.09) translateX(1.5%); }
+        @keyframes smoothBikeGlide {
+            0% { transform: translateX(-5px) scale(1.02); }
+            100% { transform: translateX(5px) scale(1.03); }
         }
 
-        /* Dark vignette for contrast & readability */
+        /* Subtle bottom vignette */
         .rider-vignette {
             position: absolute;
             inset: 0;
-            background: linear-gradient(180deg, rgba(8,15,30,0.12) 0%, rgba(8,15,30,0.18) 45%, rgba(8,15,30,0.72) 100%);
+            background: linear-gradient(180deg, rgba(8,15,30,0.05) 0%, rgba(8,15,30,0.0) 55%, rgba(8,15,30,0.55) 100%);
             pointer-events: none;
-            z-index: 2;
+            z-index: 3;
         }
 
-        /* Fast moving speed streaks */
+        /* Fast speed lines behind bike (moving right to left) */
         .cinematic-streak {
             position: absolute;
             height: 2.5px;
             border-radius: 99px;
-            background: linear-gradient(90deg, transparent, rgba(186, 230, 253, 0.75), transparent);
-            animation: streakFast 0.42s linear infinite;
-            z-index: 3;
-            pointer-events: none;
-        }
-        .cinematic-streak.cs1 { top: 28%; width: 85px; animation-delay: 0s; }
-        .cinematic-streak.cs2 { top: 44%; width: 125px; animation-delay: 0.11s; }
-        .cinematic-streak.cs3 { top: 60%; width: 95px; animation-delay: 0.22s; }
-        .cinematic-streak.cs4 { top: 74%; width: 115px; animation-delay: 0.06s; }
-        @keyframes streakFast {
-            0% { transform: translateX(135%); opacity: 0; }
-            25% { opacity: 0.9; }
-            100% { transform: translateX(-175%); opacity: 0; }
-        }
-
-        /* Moving road lane at bottom */
-        .cinematic-road {
-            position: absolute;
-            bottom: 0;
-            left: -20%;
-            right: -20%;
-            height: 38px;
-            background: linear-gradient(to bottom, #1e293b 0%, #0f172a 100%);
-            border-top: 2px solid rgba(255,255,255,0.22);
-            transform: perspective(280px) rotateX(52deg);
-            transform-origin: center bottom;
-            overflow: hidden;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+            animation: streakFast 0.38s linear infinite;
             z-index: 4;
             pointer-events: none;
         }
-        .cinematic-road::after {
-            content: '';
-            position: absolute;
-            top: 16px;
-            left: 0; right: 0;
-            height: 4px;
-            background: repeating-linear-gradient(
-                90deg,
-                #facc15 0px,
-                #facc15 26px,
-                transparent 26px,
-                transparent 52px
-            );
-            animation: roadFastMove 0.2s linear infinite;
-            filter: drop-shadow(0 0 4px rgba(250,204,21,0.65));
-        }
-        @keyframes roadFastMove {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-52px); }
+        .cinematic-streak.cs1 { top: 34%; width: 80px; animation-delay: 0s; }
+        .cinematic-streak.cs2 { top: 48%; width: 115px; animation-delay: 0.1s; }
+        .cinematic-streak.cs3 { top: 62%; width: 90px; animation-delay: 0.2s; }
+        .cinematic-streak.cs4 { top: 76%; width: 105px; animation-delay: 0.05s; }
+        .cinematic-streak.cs5 { top: 86%; width: 75px; animation-delay: 0.15s; }
+        @keyframes streakFast {
+            0% { transform: translateX(130%); opacity: 0; }
+            25% { opacity: 0.85; }
+            100% { transform: translateX(-170%); opacity: 0; }
         }
 
         /* REALISTIC 3D SHOPPING SCENE */
@@ -402,13 +386,12 @@
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhrYWJoaWtpemRsYmF2Zmt1YWx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0ODgyMjUsImV4cCI6MjA5MjA2NDIyNX0.iMlS6-M1aylW8K915LPYDHOg7qUxwu5GelH_CPHLP2U";
         const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        // Optional custom images
-        const CUSTOM_ON_THE_WAY_IMG = "";
-        const CUSTOM_SHOPPING_IMG = "";
+        // ✅ AAPKI BIKE PHOTO (repo me rider-bike.jpg naam se upload karo)
+        const RIDER_BIKE_URL = "./rider-bike.jpeg";
+        const RIDER_BIKE_PNG_FALLBACK = "./rider-bike.png";
+        const RIDER_IMG_NET_FALLBACK = "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=800&q=80";
 
-        // Reliable high-res delivery rider fallbacks
-        const RIDER_IMG_PRIMARY = "https://images.unsplash.com/photo-1591768793355-74d04bb6608f?auto=format&fit=crop&w=800&q=80";
-        const RIDER_IMG_FALLBACK = "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=800&q=80";
+        const CUSTOM_SHOPPING_IMG = "";
 
         const userPhone = (localStorage.getItem('faster_phone') || "").trim();
         const customerId = (localStorage.getItem('faster_customer_id') || '').trim();
@@ -832,19 +815,23 @@
 
                     let heroContent = '';
                     if (info.step === 2) {
-                        const imgSrc = CUSTOM_ON_THE_WAY_IMG || RIDER_IMG_PRIMARY;
+                        // ✅ AAPKI EXACT FASTER BIKE PHOTO (Blur BG + Sharp Bike + Smooth Glide)
                         heroContent = `
                             <div class="rider-cinematic-stage">
-                                <img src="${imgSrc}" 
-                                     alt="Delivery Rider On The Way"
-                                     class="rider-cinematic-img"
-                                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${RIDER_IMG_FALLBACK}';}">
+                                <img src="${RIDER_BIKE_URL}" 
+                                     alt="" aria-hidden="true"
+                                     class="rider-bg-blur"
+                                     onerror="this.style.display='none'">
+                                <img src="${RIDER_BIKE_URL}" 
+                                     alt="Faster Delivery Rider"
+                                     class="rider-bike-sharp"
+                                     onerror="if(this.dataset.step!=='1'){this.dataset.step='1';this.src='${RIDER_BIKE_PNG_FALLBACK}';}else if(this.dataset.step!=='2'){this.dataset.step='2';this.src='${RIDER_IMG_NET_FALLBACK}';}">
                                 <div class="rider-vignette"></div>
                                 <span class="cinematic-streak cs1"></span>
                                 <span class="cinematic-streak cs2"></span>
                                 <span class="cinematic-streak cs3"></span>
                                 <span class="cinematic-streak cs4"></span>
-                                <div class="cinematic-road"></div>
+                                <span class="cinematic-streak cs5"></span>
                             </div>`;
                     } else if (info.step === 1) {
                         heroContent = getRealisticShoppingHtml();
@@ -880,7 +867,7 @@
                         </div>
 
                         <div class="status-3d-stage ${info.stageClass}">
-                            <div class="hero-3d-wrap" style="${info.step === 2 ? 'height:128px;margin:-2px -4px 4px -4px;' : ''}">
+                            <div class="hero-3d-wrap" style="${info.step === 2 ? 'height:148px;margin:-2px -4px 6px -4px;' : ''}">
                                 ${heroContent}
                             </div>
                             <p class="${heroLabelClass}">${info.heroLabel}</p>
