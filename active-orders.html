@@ -45,7 +45,7 @@
             perspective: 700px;
             background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f1f6fb 100%);
             border-radius: 20px;
-            padding: 14px 12px 12px;
+            padding: 12px 12px 12px;
             margin-bottom: 14px;
             border: 1px solid rgba(148, 163, 184, 0.22);
             overflow: hidden;
@@ -60,8 +60,8 @@
             border-color: rgba(245, 158, 11, 0.22);
         }
         .status-3d-stage.ontheway-stage {
-            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 50%, #e0f2fe 100%);
-            border-color: rgba(16, 185, 129, 0.22);
+            background: linear-gradient(180deg, #e0f2fe 0%, #eff6ff 45%, #dcfce7 100%);
+            border-color: rgba(16, 185, 129, 0.24);
         }
 
         /* 3D Hero Icon Box */
@@ -69,9 +69,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            height: 96px;
+            height: 112px;
             perspective: 500px;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
             position: relative;
         }
         .hero-3d-item {
@@ -127,7 +127,7 @@
         }
 
         /* =====================================================
-           ON THE WAY: Smooth 3D Bike on Tilted Road (NO JUMP)
+           ON THE WAY: Smooth 3D Rider + Perspective Road
            ===================================================== */
         .ontheway-scene {
             position: absolute;
@@ -135,103 +135,140 @@
             pointer-events: none;
             overflow: hidden;
             border-radius: 20px;
-            perspective: 420px;
+            perspective: 500px;
+            background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 45%, #dcfce7 100%);
         }
 
-        /* 3D Road Plane */
+        .horizon-parallax {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 48%;
+            background:
+                radial-gradient(circle at 20% 85%, rgba(20,80,140,0.08) 0 18px, transparent 19px),
+                radial-gradient(circle at 45% 80%, rgba(16,185,129,0.09) 0 24px, transparent 25px),
+                radial-gradient(circle at 75% 85%, rgba(20,80,140,0.08) 0 20px, transparent 21px);
+            background-size: 140px 50px;
+            animation: bgParallax 6s linear infinite;
+            opacity: 0.75;
+        }
+        @keyframes bgParallax {
+            0% { background-position: 0 0; }
+            100% { background-position: -140px 0; }
+        }
+
+        /* 3D Tilted Asphalt Road */
         .road-3d-plane {
             position: absolute;
-            bottom: 8px;
-            left: -12%;
-            right: -12%;
-            height: 44px;
-            background: linear-gradient(to bottom, rgba(16,185,129,0.08), rgba(15,23,42,0.16));
-            border-top: 2px solid rgba(5,150,105,0.35);
-            transform: rotateX(58deg);
-            transform-origin: center top;
+            bottom: 0;
+            left: -20%;
+            right: -20%;
+            height: 54px;
+            background: linear-gradient(to bottom, #475569 0%, #334155 35%, #1e293b 100%);
+            border-top: 2px solid rgba(255,255,255,0.4);
+            transform: perspective(300px) rotateX(52deg);
+            transform-origin: center bottom;
             overflow: hidden;
-            border-radius: 8px;
+            box-shadow: 0 -4px 12px rgba(15,23,42,0.18);
+            z-index: 2;
+        }
+        .road-3d-plane::before {
+            content: '';
+            position: absolute;
+            top: 4px; left: 0; right: 0;
+            height: 2px;
+            background: rgba(255,255,255,0.45);
         }
         .road-3d-plane::after {
             content: '';
             position: absolute;
-            top: 50%;
-            left: 0;
-            right: 0;
-            height: 4px;
-            margin-top: -2px;
+            top: 22px;
+            left: 0; right: 0;
+            height: 5px;
             background: repeating-linear-gradient(
                 90deg,
-                rgba(255,255,255,0.85) 0px,
-                rgba(255,255,255,0.85) 22px,
-                transparent 22px,
-                transparent 44px
+                #facc15 0px,
+                #facc15 28px,
+                transparent 28px,
+                transparent 56px
             );
-            animation: road3DMove 0.28s linear infinite;
+            animation: road3DMove 0.22s linear infinite;
+            filter: drop-shadow(0 0 3px rgba(250,204,21,0.6));
         }
         @keyframes road3DMove {
             0% { transform: translateX(0); }
-            100% { transform: translateX(-44px); }
+            100% { transform: translateX(-56px); }
         }
 
-        /* Speed Lines behind bike */
+        /* Speed streaks */
         .speed-line {
             position: absolute;
             height: 2.5px;
             border-radius: 99px;
-            background: linear-gradient(90deg, transparent, rgba(5, 150, 105, 0.55), transparent);
-            animation: speedFast 0.42s linear infinite;
+            background: linear-gradient(90deg, transparent, rgba(20, 80, 140, 0.45), transparent);
+            animation: speedFast 0.38s linear infinite;
+            z-index: 3;
         }
-        .speed-line.s1 { top: 28%; width: 70px; animation-delay: 0s; }
-        .speed-line.s2 { top: 42%; width: 105px; animation-delay: 0.1s; }
-        .speed-line.s3 { top: 58%; width: 85px; animation-delay: 0.2s; }
-        .speed-line.s4 { top: 72%; width: 110px; animation-delay: 0.06s; }
+        .speed-line.s1 { top: 20%; width: 75px; animation-delay: 0s; }
+        .speed-line.s2 { top: 34%; width: 115px; animation-delay: 0.09s; }
+        .speed-line.s3 { top: 50%; width: 90px; animation-delay: 0.18s; }
+        .speed-line.s4 { top: 64%; width: 120px; animation-delay: 0.05s; }
+        .speed-line.s5 { top: 76%; width: 80px; animation-delay: 0.22s; }
         @keyframes speedFast {
             0% { transform: translateX(130%); opacity: 0; }
-            25% { opacity: 1; }
-            100% { transform: translateX(-160%); opacity: 0; }
+            20% { opacity: 0.95; }
+            100% { transform: translateX(-170%); opacity: 0; }
         }
 
-        /* Smooth 3D Bike Runner (stays on road, no vertical jumping) */
+        /* Smooth Horizontal Glide (ZERO vertical jump) */
         .bike-road-3d {
             position: absolute;
-            bottom: 10px;
+            bottom: 14px;
             left: 50%;
-            width: 126px;
-            height: 74px;
-            margin-left: -63px;
-            z-index: 4;
-            transform: perspective(360px) rotateY(-14deg) rotateX(3deg);
-            animation: smoothGlide 1.4s ease-in-out infinite alternate;
-            filter: drop-shadow(0 8px 10px rgba(5,150,105,0.28));
+            width: 156px;
+            height: 92px;
+            margin-left: -78px;
+            z-index: 5;
+            transform: perspective(420px) rotateY(-8deg) rotateX(2deg);
+            animation: smoothRide 1.2s ease-in-out infinite alternate;
+            filter: drop-shadow(0 8px 10px rgba(15, 23, 42, 0.28));
         }
-        @keyframes smoothGlide {
-            0% { transform: perspective(360px) rotateY(-14deg) rotateX(3deg) translateX(-4px); }
-            100% { transform: perspective(360px) rotateY(-14deg) rotateX(3deg) translateX(4px); }
+        @keyframes smoothRide {
+            0% { transform: perspective(420px) rotateY(-8deg) rotateX(2deg) translateX(-2px); }
+            100% { transform: perspective(420px) rotateY(-8deg) rotateX(2deg) translateX(2px); }
         }
 
-        /* Ground Contact Shadow (stays fixed on road, gives 3D grounded feel) */
         .bike-ground-shadow {
             position: absolute;
             bottom: 12px;
             left: 50%;
-            width: 84px;
-            height: 10px;
-            margin-left: -42px;
+            width: 112px;
+            height: 11px;
+            margin-left: -56px;
             border-radius: 50%;
-            background: radial-gradient(ellipse at center, rgba(15,23,42,0.32) 0%, rgba(15,23,42,0) 72%);
-            z-index: 3;
-            animation: shadowSmooth 1.4s ease-in-out infinite alternate;
+            background: radial-gradient(ellipse at center, rgba(15,23,42,0.48) 0%, rgba(15,23,42,0) 72%);
+            z-index: 4;
+            animation: shadowRide 1.2s ease-in-out infinite alternate;
         }
-        @keyframes shadowSmooth {
-            0% { transform: translateX(-3px) scaleX(1); opacity: 0.9; }
-            100% { transform: translateX(3px) scaleX(1.04); opacity: 0.8; }
+        @keyframes shadowRide {
+            0% { transform: translateX(-2px) scaleX(1); }
+            100% { transform: translateX(2px) scaleX(1.03); }
         }
 
-        /* Rotating SVG wheels */
+        .headlight-beam {
+            position: absolute;
+            bottom: 34px;
+            left: 55%;
+            width: 75px;
+            height: 24px;
+            background: linear-gradient(90deg, rgba(253, 224, 71, 0.55), rgba(253, 224, 71, 0));
+            clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%);
+            z-index: 4;
+            filter: blur(1px);
+        }
+
         .wheel-spin {
-            animation: wheelRot 0.32s linear infinite;
             transform-origin: 0px 0px;
+            animation: wheelRot 0.24s linear infinite;
         }
         @keyframes wheelRot {
             0% { transform: rotate(0deg); }
@@ -451,7 +488,6 @@
 
         function startFallbackPolling() {
             if (fallbackPollTimer) clearInterval(fallbackPollTimer);
-            // Agar WebSocket drop ho jaye to bhi status turant update ho
             fallbackPollTimer = setInterval(() => {
                 if (!document.hidden && navigator.onLine) {
                     fetchOrders(true);
@@ -471,7 +507,6 @@
                 const changed = payload.new || payload.old;
                 if (!changed) { fetchOrders(true); return; }
 
-                // 🔥 String comparison fix (number vs string issue)
                 if (String(changed.customer_id || '') === String(customerId)) {
                     if (payload.eventType === 'UPDATE' && payload.new) {
                         const idx = currentOrders.findIndex(o => String(o.id) === String(payload.new.id));
@@ -669,7 +704,7 @@
         }
 
         // =====================================================
-        // BILL SUMMARY BLOCK (Card ke andar)
+        // BILL SUMMARY BLOCK
         // =====================================================
         function renderBillBox(order, info) {
             const itemPrice = parseFloat(order.item_price || 0);
@@ -679,7 +714,6 @@
             const totalBill = parseFloat(order.bill_amount || 0);
             const hasBill = totalBill > 0;
 
-            // Processing ke waqt bill abhi nahi bana -> kuch mat dikhao
             if (!hasBill) return '';
 
             const billThumb = order.bill_image ? `
@@ -717,65 +751,103 @@
             `;
         }
 
-        // Smooth 3D Delivery Bike SVG (wheels rotate, no vertical bounce)
-        function getSmoothBike3DSvg() {
+        // Realistic Delivery Rider + Scooter SVG (Dark/Navy + Delivery Box + Spinning Wheels)
+        function getRealisticDeliveryBikeSvg() {
             return `
-            <svg viewBox="0 0 140 82" width="126" height="74" xmlns="http://www.w3.org/2000/svg">
+            <svg viewBox="0 0 170 104" width="156" height="92" xmlns="http://www.w3.org/2000/svg">
                 <defs>
-                    <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#34d399"/>
-                        <stop offset="100%" stop-color="#059669"/>
+                    <linearGradient id="scooterBody" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#1e3a5f"/>
+                        <stop offset="55%" stop-color="#14508C"/>
+                        <stop offset="100%" stop-color="#0b2744"/>
                     </linearGradient>
-                    <linearGradient id="boxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#14508C"/>
-                        <stop offset="100%" stop-color="#0c355f"/>
+                    <linearGradient id="deliveryBox" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#10b981"/>
+                        <stop offset="100%" stop-color="#047857"/>
+                    </linearGradient>
+                    <linearGradient id="helmetGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#334155"/>
+                        <stop offset="100%" stop-color="#0f172a"/>
                     </linearGradient>
                 </defs>
 
-                <!-- Delivery Box on Back -->
-                <rect x="18" y="18" width="30" height="26" rx="5" fill="url(#boxGrad)" stroke="#ffffff" stroke-width="1.5"/>
-                <path d="M18 26 H48" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
+                <!-- Delivery Box on rear rack -->
+                <g transform="translate(12, 18)">
+                    <rect x="0" y="0" width="38" height="34" rx="6" fill="url(#deliveryBox)" stroke="#ffffff" stroke-width="1.6"/>
+                    <rect x="4" y="5" width="30" height="8" rx="2" fill="rgba(255,255,255,0.22)"/>
+                    <path d="M20 14 L15 22 H19 L17 28 L24 19 H20 Z" fill="#ffffff"/>
+                </g>
 
-                <!-- Bike Body / Frame -->
-                <path d="M38 46 L56 36 L88 36 L104 46 L96 56 L48 56 Z" fill="url(#bodyGrad)" stroke="#065f46" stroke-width="1.2"/>
+                <!-- Rear rack support -->
+                <line x1="30" y1="52" x2="44" y2="66" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+
+                <!-- Scooter Body / Frame -->
+                <path d="M34 62 C40 46, 58 42, 82 44 L104 46 C112 48, 118 54, 120 62 L118 72 L40 72 Z"
+                      fill="url(#scooterBody)" stroke="#081b33" stroke-width="1.5"/>
+
+                <!-- Footboard -->
+                <path d="M56 70 L98 70 L94 76 L60 76 Z" fill="#0f172a"/>
+
+                <!-- Front Apron / Shield -->
+                <path d="M104 46 C114 48, 124 42, 128 30 L133 32 C131 48, 122 62, 112 68 L102 68 Z"
+                      fill="url(#scooterBody)" stroke="#081b33" stroke-width="1.5"/>
+
+                <!-- Handlebar & Mirror -->
+                <path d="M126 30 L138 26" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="140" cy="25" r="3" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>
+                <line x1="130" y1="29" x2="134" y2="19" stroke="#0f172a" stroke-width="2"/>
+                <ellipse cx="135" cy="17" rx="4" ry="2.5" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.2"/>
+
                 <!-- Seat -->
-                <path d="M46 36 L72 34 L74 40 L46 42 Z" fill="#0f172a"/>
-                <!-- Front Fork / Handle -->
-                <path d="M96 36 L108 24 L114 24" stroke="#0f172a" stroke-width="4" stroke-linecap="round" fill="none"/>
-                <circle cx="108" cy="24" r="3.5" fill="#fde68a" stroke="#0f172a" stroke-width="1.5"/>
+                <path d="M46 44 C56 41, 72 41, 82 45 L80 50 L46 49 Z" fill="#0f172a"/>
 
-                <!-- Rider -->
-                <circle cx="82" cy="18" r="9" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
-                <path d="M74 18 H90" stroke="#0f172a" stroke-width="2"/>
+                <!-- Rider Legs -->
+                <path d="M66 44 C64 56, 68 66, 76 70 L88 70 C86 60, 84 52, 82 45 Z"
+                      fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+                <!-- Rider Shoe -->
+                <path d="M74 70 L90 70 C92 70, 92 75, 88 76 L74 76 Z" fill="#0f172a"/>
+
                 <!-- Rider Torso -->
-                <path d="M76 27 C72 38, 74 46, 78 50 L90 48 C92 38, 90 30, 86 27 Z" fill="#10b981" stroke="#065f46" stroke-width="1.2"/>
-                <!-- Arm to Handle -->
-                <path d="M86 31 L106 25" stroke="#10b981" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M78 44 C74 30, 80 18, 92 18 C102 18, 108 28, 104 46 L86 48 Z"
+                      fill="#059669" stroke="#064e3b" stroke-width="1.4"/>
+
+                <!-- Rider Arm -->
+                <path d="M98 26 L120 30 C124 31, 125 34, 121 35 L100 34 Z"
+                      fill="#047857" stroke="#064e3b" stroke-width="1.2"/>
+
+                <!-- Rider Helmet -->
+                <g transform="translate(88, 6)">
+                    <circle cx="10" cy="10" r="11" fill="url(#helmetGrad)" stroke="#020617" stroke-width="1.5"/>
+                    <path d="M13 7 C18 7, 21 10, 20 14 C17 15, 13 14, 11 12 Z" fill="#38bdf8" opacity="0.85"/>
+                    <path d="M5 5 C7 2, 11 1, 14 2" stroke="rgba(255,255,255,0.45)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                </g>
 
                 <!-- Rear Wheel -->
-                <g transform="translate(40, 58)">
+                <g transform="translate(46, 76)">
                     <circle cx="0" cy="0" r="15" fill="#0f172a"/>
-                    <circle cx="0" cy="0" r="9" fill="#e2e8f0"/>
+                    <circle cx="0" cy="0" r="10.5" fill="none" stroke="#475569" stroke-width="2"/>
+                    <circle cx="0" cy="0" r="6" fill="#e2e8f0"/>
                     <g class="wheel-spin">
-                        <line x1="-9" y1="0" x2="9" y2="0" stroke="#0f172a" stroke-width="2.2"/>
-                        <line x1="0" y1="-9" x2="0" y2="9" stroke="#0f172a" stroke-width="2.2"/>
-                        <line x1="-6.4" y1="-6.4" x2="6.4" y2="6.4" stroke="#0f172a" stroke-width="2"/>
-                        <line x1="-6.4" y1="6.4" x2="6.4" y2="-6.4" stroke="#0f172a" stroke-width="2"/>
+                        <line x1="-10" y1="0" x2="10" y2="0" stroke="#0f172a" stroke-width="2.2"/>
+                        <line x1="0" y1="-10" x2="0" y2="10" stroke="#0f172a" stroke-width="2.2"/>
+                        <line x1="-7" y1="-7" x2="7" y2="7" stroke="#0f172a" stroke-width="2"/>
+                        <line x1="-7" y1="7" x2="7" y2="-7" stroke="#0f172a" stroke-width="2"/>
                     </g>
-                    <circle cx="0" cy="0" r="3.2" fill="#34d399"/>
+                    <circle cx="0" cy="0" r="3" fill="#34d399"/>
                 </g>
 
                 <!-- Front Wheel -->
-                <g transform="translate(106, 58)">
+                <g transform="translate(128, 76)">
                     <circle cx="0" cy="0" r="15" fill="#0f172a"/>
-                    <circle cx="0" cy="0" r="9" fill="#e2e8f0"/>
+                    <circle cx="0" cy="0" r="10.5" fill="none" stroke="#475569" stroke-width="2"/>
+                    <circle cx="0" cy="0" r="6" fill="#e2e8f0"/>
                     <g class="wheel-spin">
-                        <line x1="-9" y1="0" x2="9" y2="0" stroke="#0f172a" stroke-width="2.2"/>
-                        <line x1="0" y1="-9" x2="0" y2="9" stroke="#0f172a" stroke-width="2.2"/>
-                        <line x1="-6.4" y1="-6.4" x2="6.4" y2="6.4" stroke="#0f172a" stroke-width="2"/>
-                        <line x1="-6.4" y1="6.4" x2="6.4" y2="-6.4" stroke="#0f172a" stroke-width="2"/>
+                        <line x1="-10" y1="0" x2="10" y2="0" stroke="#0f172a" stroke-width="2.2"/>
+                        <line x1="0" y1="-10" x2="0" y2="10" stroke="#0f172a" stroke-width="2.2"/>
+                        <line x1="-7" y1="-7" x2="7" y2="7" stroke="#0f172a" stroke-width="2"/>
+                        <line x1="-7" y1="7" x2="7" y2="-7" stroke="#0f172a" stroke-width="2"/>
                     </g>
-                    <circle cx="0" cy="0" r="3.2" fill="#34d399"/>
+                    <circle cx="0" cy="0" r="3" fill="#34d399"/>
                 </g>
             </svg>`;
         }
@@ -804,17 +876,19 @@
 
                 let heroContent = '';
                 if (info.step === 2) {
-                    // Smooth 3D Bike on tilted road (no jumping)
                     heroContent = `
                         <div class="ontheway-scene">
+                            <div class="horizon-parallax"></div>
                             <span class="speed-line s1"></span>
                             <span class="speed-line s2"></span>
                             <span class="speed-line s3"></span>
                             <span class="speed-line s4"></span>
+                            <span class="speed-line s5"></span>
                             <div class="road-3d-plane"></div>
                             <div class="bike-ground-shadow"></div>
+                            <div class="headlight-beam"></div>
                             <div class="bike-road-3d">
-                                ${getSmoothBike3DSvg()}
+                                ${getRealisticDeliveryBikeSvg()}
                             </div>
                         </div>
                     `;
@@ -893,6 +967,7 @@
             });
         }
 
+        // Timer logic kept completely intact (negative time allowed)
         function runTimer(id, assignedAt) {
             const start = assignedAt ? dayjs(assignedAt) : dayjs();
             const end = start.add(globalDeliveryTime, 'minute');
