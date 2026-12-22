@@ -38,30 +38,30 @@
         #fullMediaView { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 10000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
 
         /* =====================================================
-           3D ORDER STATUS VISUALS & STEPPER
+           3D ORDER STATUS VISUALS & STEPPER (Navy Blue Theme)
            ===================================================== */
         .status-3d-stage {
             position: relative;
             perspective: 700px;
-            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f0fdf4 100%);
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f1f6fb 100%);
             border-radius: 20px;
             padding: 14px 12px 12px;
             margin-bottom: 14px;
             border: 1px solid rgba(148, 163, 184, 0.22);
             overflow: hidden;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 8px 20px -10px rgba(15,23,42,0.15);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 6px 16px -10px rgba(15,23,42,0.12);
         }
         .status-3d-stage.arrived-stage {
-            background: linear-gradient(135deg, #fef2f2 0%, #fff7ed 50%, #fefce8 100%);
-            border-color: rgba(239, 68, 68, 0.25);
+            background: linear-gradient(135deg, #f8fbff 0%, #eef5fc 100%);
+            border-color: rgba(20, 80, 140, 0.18);
         }
         .status-3d-stage.searching-stage {
             background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #fff7ed 100%);
-            border-color: rgba(245, 158, 11, 0.25);
+            border-color: rgba(245, 158, 11, 0.22);
         }
         .status-3d-stage.ontheway-stage {
             background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 50%, #e0f2fe 100%);
-            border-color: rgba(16, 185, 129, 0.28);
+            border-color: rgba(16, 185, 129, 0.22);
         }
 
         /* 3D Hero Icon Box */
@@ -69,9 +69,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            height: 78px;
+            height: 86px;
             perspective: 500px;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
             position: relative;
         }
         .hero-3d-item {
@@ -83,34 +83,46 @@
             justify-content: center;
             font-size: 28px;
             transform-style: preserve-3d;
-            animation: float3d 2.6s ease-in-out infinite;
+            animation: float3d 2.8s ease-in-out infinite;
             position: relative;
             z-index: 2;
         }
         @keyframes float3d {
-            0%, 100% { transform: rotateX(12deg) rotateY(-12deg) translateY(0px) scale(1); }
-            50% { transform: rotateX(16deg) rotateY(10deg) translateY(-6px) scale(1.04); }
+            0%, 100% { transform: rotateX(10deg) rotateY(-10deg) translateY(0px) scale(1); }
+            50% { transform: rotateX(14deg) rotateY(8deg) translateY(-5px) scale(1.03); }
         }
 
         .hero-search {
             background: linear-gradient(145deg, #fbbf24, #f59e0b);
             color: #fff;
-            box-shadow: 0 12px 24px -6px rgba(245, 158, 11, 0.55), inset 0 2px 4px rgba(255,255,255,0.45);
+            box-shadow: 0 10px 20px -6px rgba(245, 158, 11, 0.45), inset 0 2px 4px rgba(255,255,255,0.45);
         }
         .hero-process {
             background: linear-gradient(145deg, #60a5fa, #2563eb);
             color: #fff;
-            box-shadow: 0 12px 24px -6px rgba(37, 99, 235, 0.55), inset 0 2px 4px rgba(255,255,255,0.45);
+            box-shadow: 0 10px 20px -6px rgba(37, 99, 235, 0.45), inset 0 2px 4px rgba(255,255,255,0.45);
         }
         .hero-ontheway {
             background: linear-gradient(145deg, #34d399, #059669);
             color: #fff;
-            box-shadow: 0 12px 24px -6px rgba(5, 150, 105, 0.55), inset 0 2px 4px rgba(255,255,255,0.45);
+            box-shadow: 0 10px 20px -6px rgba(5, 150, 105, 0.45), inset 0 2px 4px rgba(255,255,255,0.45);
+            animation: bikeZoom 0.45s ease-in-out infinite;
         }
+
+        /* 🔥 High-speed Bike Animation */
+        @keyframes bikeZoom {
+            0% { transform: translateX(-2px) translateY(0px) rotate(-4deg) scale(1.02); }
+            50% { transform: translateX(2px) translateY(-2px) rotate(-7deg) scale(1.05); }
+            100% { transform: translateX(-2px) translateY(0px) rotate(-4deg) scale(1.02); }
+        }
+
+        /* Arrived: Khali/Clean Box me Home Icon (Navy Blue subtle) */
         .hero-arrived {
-            background: linear-gradient(145deg, #f87171, #dc2626);
-            color: #fff;
-            box-shadow: 0 12px 24px -6px rgba(220, 38, 38, 0.55), inset 0 2px 4px rgba(255,255,255,0.45);
+            background: #ffffff;
+            color: #14508C;
+            border: 2px solid rgba(20, 80, 140, 0.35);
+            box-shadow: 0 8px 18px -8px rgba(20, 80, 140, 0.25), inset 0 1px 2px rgba(255,255,255,0.9);
+            animation: float3d 3.1s ease-in-out infinite;
         }
 
         /* Radar rings for searching */
@@ -119,18 +131,18 @@
             width: 66px;
             height: 66px;
             border-radius: 50%;
-            border: 2px solid rgba(245, 158, 11, 0.55);
+            border: 2px solid rgba(245, 158, 11, 0.45);
             animation: radarPulse 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
             z-index: 1;
         }
         .radar-ring:nth-child(2) { animation-delay: 0.7s; }
         .radar-ring:nth-child(3) { animation-delay: 1.4s; }
         @keyframes radarPulse {
-            0% { transform: scale(0.85); opacity: 0.9; }
+            0% { transform: scale(0.85); opacity: 0.8; }
             100% { transform: scale(2.1); opacity: 0; }
         }
 
-        /* Speed lines for on the way */
+        /* 🔥 High-speed lines for On The Way */
         .speed-lines {
             position: absolute;
             inset: 0;
@@ -142,16 +154,48 @@
             position: absolute;
             height: 3px;
             border-radius: 99px;
-            background: linear-gradient(90deg, transparent, rgba(5, 150, 105, 0.45), transparent);
-            animation: speedMove 1.15s linear infinite;
+            background: linear-gradient(90deg, transparent, rgba(5, 150, 105, 0.55), transparent);
+            animation: speedFast 0.48s linear infinite;
         }
-        .speed-line.s1 { top: 26%; width: 70px; animation-delay: 0s; }
-        .speed-line.s2 { top: 50%; width: 95px; animation-delay: 0.3s; }
-        .speed-line.s3 { top: 74%; width: 60px; animation-delay: 0.6s; }
-        @keyframes speedMove {
-            0% { transform: translateX(110%); opacity: 0; }
-            30% { opacity: 1; }
-            100% { transform: translateX(-140%); opacity: 0; }
+        .speed-line.s1 { top: 22%; width: 85px; animation-delay: 0s; }
+        .speed-line.s2 { top: 36%; width: 120px; animation-delay: 0.12s; }
+        .speed-line.s3 { top: 50%; width: 95px; animation-delay: 0.24s; }
+        .speed-line.s4 { top: 64%; width: 130px; animation-delay: 0.08s; }
+        .speed-line.s5 { top: 78%; width: 75px; animation-delay: 0.32s; }
+        .speed-line.s6 { top: 88%; width: 105px; animation-delay: 0.18s; }
+
+        @keyframes speedFast {
+            0% { transform: translateX(130%); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateX(-160%); opacity: 0; }
+        }
+
+        /* Road moving dashes */
+        .road-track {
+            position: absolute;
+            bottom: 8px;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .road-track::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                90deg,
+                rgba(5, 150, 105, 0.45) 0px,
+                rgba(5, 150, 105, 0.45) 14px,
+                transparent 14px,
+                transparent 28px
+            );
+            animation: roadMove 0.4s linear infinite;
+        }
+        @keyframes roadMove {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-28px); }
         }
 
         /* 4-Step 3D Stepper */
@@ -160,7 +204,7 @@
             align-items: flex-start;
             justify-content: space-between;
             position: relative;
-            margin-top: 4px;
+            margin-top: 6px;
             padding: 0 2px;
         }
         .stepper-track {
@@ -203,36 +247,45 @@
             border: 2.5px solid #cbd5e1;
             color: #94a3b8;
             transition: all 0.35s ease;
-            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
         }
         .step-node.done .step-circle {
             background: linear-gradient(145deg, #34d399, #059669);
             border-color: #10b981;
             color: #fff;
-            box-shadow: 0 6px 14px -3px rgba(16, 185, 129, 0.55), inset 0 1px 2px rgba(255,255,255,0.5);
-            transform: scale(1.05);
+            box-shadow: 0 4px 10px -3px rgba(16, 185, 129, 0.45);
+            transform: scale(1.04);
         }
         .step-node.current .step-circle {
             background: linear-gradient(145deg, #60a5fa, #2563eb);
             border-color: #3b82f6;
             color: #fff;
-            box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.18), 0 6px 14px -2px rgba(37, 99, 235, 0.5);
-            animation: stepPulse 1.5s ease-in-out infinite;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.14), 0 4px 10px -2px rgba(37, 99, 235, 0.4);
+            animation: stepPulse 1.6s ease-in-out infinite;
         }
         .status-3d-stage.searching-stage .step-node.current .step-circle {
             background: linear-gradient(145deg, #fbbf24, #d97706);
             border-color: #f59e0b;
-            box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.2), 0 6px 14px -2px rgba(217, 119, 6, 0.5);
+            box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.16), 0 4px 10px -2px rgba(217, 119, 6, 0.4);
         }
-        .status-3d-stage.arrived-stage .step-node.current .step-circle,
-        .status-3d-stage.arrived-stage .step-node.done .step-circle {
-            background: linear-gradient(145deg, #f87171, #dc2626);
-            border-color: #ef4444;
-            box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.22), 0 6px 14px -2px rgba(220, 38, 38, 0.55);
+
+        /* 🔥 Arrived Stepper: Halka Navy Blue (No harsh red) */
+        .status-3d-stage.arrived-stage .step-node.done .step-circle,
+        .status-3d-stage.arrived-stage .step-node.current .step-circle {
+            background: linear-gradient(145deg, #1e629e, #14508C);
+            border-color: #14508C;
+            box-shadow: 0 0 0 3px rgba(20, 80, 140, 0.12), 0 4px 8px -3px rgba(20, 80, 140, 0.35);
         }
+        .status-3d-stage.arrived-stage .step-node.current .step-circle {
+            animation: none; /* Halka rakha, loud pulse nahi */
+        }
+        .status-3d-stage.arrived-stage .stepper-fill {
+            background: linear-gradient(90deg, #f59e0b, #3b82f6, #14508C);
+        }
+
         @keyframes stepPulse {
-            0%, 100% { transform: scale(1.05); }
-            50% { transform: scale(1.18); }
+            0%, 100% { transform: scale(1.04); }
+            50% { transform: scale(1.14); }
         }
         .step-label {
             font-size: 8.5px;
@@ -246,7 +299,9 @@
         .step-node.done .step-label { color: #059669; }
         .step-node.current .step-label { color: #0f172a; }
         .status-3d-stage.arrived-stage .step-node.done .step-label,
-        .status-3d-stage.arrived-stage .step-node.current .step-label { color: #dc2626; }
+        .status-3d-stage.arrived-stage .step-node.current .step-label {
+            color: #14508C;
+        }
     </style>
 </head>
 <body class="min-h-screen pb-10 flex flex-col">
@@ -439,7 +494,7 @@
         }
 
         // =====================================================
-        // 3D STATUS RESOLVER (0=Searching, 1=Processing, 2=On the way, 3=Arrived)
+        // 3D STATUS RESOLVER
         // =====================================================
         function resolveOrderStage(order) {
             const status = (order.status || 'pending').toLowerCase();
@@ -453,11 +508,11 @@
                     step: 3,
                     stageClass: 'arrived-stage',
                     displayStatus: 'ARRIVED',
-                    statusColor: 'bg-red-600 text-white animate-pulse-fast shadow-md shadow-red-500/30',
+                    statusColor: 'bg-[#14508C] text-white shadow-sm', // Navy blue, subtle
                     statusMsg: 'Rider has arrived! Collect your order.',
                     showTimer: false,
                     heroClass: 'hero-arrived',
-                    heroIcon: 'fa-house-circle-check',
+                    heroIcon: 'fa-house', // Clean home icon
                     heroLabel: 'At your doorstep'
                 };
             }
@@ -490,7 +545,6 @@
                 }
             }
 
-            // Pending / Searching
             return {
                 step: 0,
                 stageClass: 'searching-stage',
@@ -504,7 +558,7 @@
             };
         }
 
-        function renderStepper3D(stepIndex, stageClass) {
+        function renderStepper3D(stepIndex) {
             const steps = ['Searching', 'Processing', 'On the way', 'Arrived'];
             const fillPercent = stepIndex === 0 ? 0 : (stepIndex / 3) * 100;
 
@@ -558,7 +612,6 @@
                 const info = resolveOrderStage(order);
                 let isStatusNew = order.updated_at > lastVisit;
 
-                // 3D Hero visual extras
                 let heroExtras = '';
                 if (info.step === 0) {
                     heroExtras = `<span class="radar-ring"></span><span class="radar-ring"></span><span class="radar-ring"></span>`;
@@ -568,20 +621,24 @@
                             <span class="speed-line s1"></span>
                             <span class="speed-line s2"></span>
                             <span class="speed-line s3"></span>
-                        </div>`;
+                            <span class="speed-line s4"></span>
+                            <span class="speed-line s5"></span>
+                            <span class="speed-line s6"></span>
+                        </div>
+                        <div class="road-track"></div>`;
                 }
 
                 return `
-                <div class="order-card bg-white rounded-[2rem] p-5 shadow-sm border ${isStatusNew ? 'border-red-400 bg-red-50' : 'border-gray-100'} cursor-pointer" onclick="openBillModal(${order.id})">
+                <div class="order-card bg-white rounded-[2rem] p-5 shadow-sm border ${isStatusNew ? 'border-blue-300 bg-blue-50/40' : 'border-gray-100'} cursor-pointer" onclick="openBillModal(${order.id})">
                     <div class="flex justify-between items-center mb-3">
                         <div class="flex items-center gap-2">
                             <span class="px-4 py-1.5 rounded-full text-[10px] font-black tracking-widest ${info.statusColor}">${info.displayStatus}</span>
-                            ${isStatusNew ? `<span class="px-2 py-1 bg-red-500 text-white text-[9px] font-bold rounded-full animate-pulse shadow-md shadow-red-500/50"><i class="fas fa-exclamation-circle"></i> UPDATED</span>` : ''}
+                            ${isStatusNew ? `<span class="px-2 py-1 bg-[#14508C] text-white text-[9px] font-bold rounded-full shadow-sm"><i class="fas fa-exclamation-circle"></i> UPDATED</span>` : ''}
                         </div>
                         <p class="text-[11px] font-mono font-bold text-gray-400 uppercase tracking-widest">ID: #${order.id}</p>
                     </div>
 
-                    <!-- 🔥 3D STATUS VISUAL + STEPPER -->
+                    <!-- 3D STATUS VISUAL + STEPPER -->
                     <div class="status-3d-stage ${info.stageClass}">
                         <div class="hero-3d-wrap">
                             ${heroExtras}
@@ -590,7 +647,7 @@
                             </div>
                         </div>
                         <p class="text-[10px] font-black uppercase tracking-widest text-center text-gray-500 mb-3">${info.heroLabel}</p>
-                        ${renderStepper3D(info.step, info.stageClass)}
+                        ${renderStepper3D(info.step)}
                     </div>
                     
                     <h3 class="text-lg font-black text-gray-800 mb-1 leading-tight">${info.statusMsg}</h3>
@@ -599,9 +656,9 @@
                     </p>
 
                     ${info.showTimer ? `
-                        <div class="p-4 bg-red-50 rounded-3xl border border-red-100 flex flex-col items-center justify-center mb-4 transition-all">
-                            <span class="text-[10px] font-black text-red-400 uppercase tracking-widest mb-1">Estimated Arrival</span>
-                            <div id="timer-${order.id}" class="text-3xl font-black text-red-600 tracking-tighter tabular-nums">--:--</div>
+                        <div class="p-4 bg-[#f1f6fb] rounded-3xl border border-[#d0e2f5] flex flex-col items-center justify-center mb-4 transition-all">
+                            <span class="text-[10px] font-black text-[#14508C]/70 uppercase tracking-widest mb-1">Estimated Arrival</span>
+                            <div id="timer-${order.id}" class="text-3xl font-black text-[#14508C] tracking-tighter tabular-nums">--:--</div>
                         </div>
                     ` : ''}
 
@@ -613,7 +670,7 @@
                             <span class="text-[10px] font-black text-gray-500 uppercase tracking-widest">Live Tracked</span>
                         </div>
                         ${(info.step >= 1) ? 
-                            `<button onclick="event.stopPropagation(); window.location.href='order-chat.html?orderId=${order.id}'" class="relative bg-blue-600 text-white px-6 py-2.5 rounded-xl text-[11px] font-black shadow-lg shadow-blue-500/20 active:bg-blue-700 transition-colors flex items-center gap-2">
+                            `<button onclick="event.stopPropagation(); window.location.href='order-chat.html?orderId=${order.id}'" class="relative bg-[#14508C] text-white px-6 py-2.5 rounded-xl text-[11px] font-black shadow-md shadow-[#14508C]/20 active:opacity-90 transition-colors flex items-center gap-2">
                                 <i class="fas fa-comment-dots"></i> CHAT
                                 ${unreadCounts[order.id] ? `<span class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] w-6 h-6 flex items-center justify-center rounded-full border-2 border-white shadow-sm animate-bounce font-bold">${unreadCounts[order.id]}</span>` : ''}
                             </button>` : ''}
@@ -642,7 +699,7 @@
                 const s = Math.floor((abs % 60000) / 1000);
                 
                 el.innerText = (diff < 0 ? '-' : '') + `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
-                if (diff < 0) { el.classList.remove('text-red-600'); el.classList.add('text-gray-400'); }
+                if (diff < 0) { el.classList.remove('text-[#14508C]'); el.classList.add('text-gray-400'); }
             };
             
             update();
@@ -675,7 +732,7 @@
             let statusColor = "text-amber-600 bg-amber-50 border-amber-200 animate-pulse";
             if (totalBill > 0) {
                 statusBadge = "Please pay this amount to rider";
-                statusColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
+                statusColor = "text-[#14508C] bg-[#f1f6fb] border-[#d0e2f5]";
             }
 
             const mediaHelper = (str, type) => {
@@ -717,8 +774,8 @@
                 </div>
                 
                 <div class="mt-4 p-4 bg-white rounded-2xl border border-gray-100 flex items-start gap-4 shadow-sm">
-                    <div class="bg-blue-50 w-10 h-10 rounded-full flex items-center justify-center shrink-0">
-                        <i class="fas fa-map-marker-alt text-blue-600"></i>
+                    <div class="bg-[#f1f6fb] w-10 h-10 rounded-full flex items-center justify-center shrink-0">
+                        <i class="fas fa-map-marker-alt text-[#14508C]"></i>
                     </div>
                     <div>
                         <h4 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Delivery Address</h4>
