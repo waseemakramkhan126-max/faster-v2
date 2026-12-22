@@ -121,133 +121,196 @@
         }
 
         /* =====================================================
-           FULL-WIDTH MOVING BIKE SCENE (NO SQUARE BOX)
+           SEAMLESS HIGH-SPEED RIDER SCENE (NO BOX, NO CROP)
            ===================================================== */
         .rider-cinematic-stage {
             position: absolute;
             inset: 0;
             overflow: hidden;
             border-radius: 20px;
-            background: #0b1324;
+            background: linear-gradient(180deg, #08101e 0%, #10203a 55%, #070d18 100%);
         }
 
-        /* Main full-width bike photo covering entire banner */
-        .rider-bike-main {
-            position: absolute;
-            inset: -4%;
-            width: 108%;
-            height: 108%;
-            object-fit: cover;
-            object-position: 56% 54%;
-            z-index: 2;
-            animation: bikeRunningSmooth 0.34s ease-in-out infinite;
-            will-change: transform;
-            filter: contrast(1.06) saturate(1.08) drop-shadow(0 8px 12px rgba(0,0,0,0.45));
-        }
-        @keyframes bikeRunningSmooth {
-            0%, 100% { transform: translateX(-2px) translateY(0px) rotate(-0.35deg) scale(1.03); }
-            50% { transform: translateX(2px) translateY(-1.2px) rotate(0.25deg) scale(1.05); }
-        }
-
-        /* High-speed blurred after-image trail behind the bike */
-        .rider-bike-trail {
-            position: absolute;
-            inset: -4%;
-            width: 108%;
-            height: 108%;
-            object-fit: cover;
-            object-position: 56% 54%;
-            z-index: 1;
-            opacity: 0.32;
-            filter: blur(7px) brightness(0.85);
-            transform: translateX(-24px) scale(1.04);
-            animation: trailPulse 0.34s ease-in-out infinite;
-            pointer-events: none;
-        }
-        @keyframes trailPulse {
-            0%, 100% { opacity: 0.35; transform: translateX(-20px) scale(1.04); }
-            50% { opacity: 0.15; transform: translateX(-30px) scale(1.06); }
-        }
-
-        /* Dark top/bottom vignette for depth */
-        .rider-vignette {
+        /* City night glow background */
+        .rider-city-glow {
             position: absolute;
             inset: 0;
-            background: linear-gradient(180deg, rgba(8,15,30,0.18) 0%, rgba(8,15,30,0.0) 45%, rgba(8,15,30,0.68) 100%);
+            background-image:
+                radial-gradient(circle at 18% 35%, rgba(56,189,248,0.22) 0 12px, transparent 45px),
+                radial-gradient(circle at 48% 25%, rgba(251,191,36,0.18) 0 14px, transparent 55px),
+                radial-gradient(circle at 78% 38%, rgba(59,130,246,0.2) 0 12px, transparent 45px);
+            z-index: 1;
             pointer-events: none;
-            z-index: 3;
         }
 
-        /* Fast-moving asphalt road strip at bottom */
+        /* Centered Bike Viewport */
+        .bike-viewport {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .bike-photo-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 340px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Blurred Ghost Speed Trail behind bike */
+        .rider-bike-ghost {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            opacity: 0.38;
+            filter: blur(6px) brightness(0.9);
+            transform: translateX(-22px) scale(1.03);
+            animation: ghostPulse 0.28s ease-in-out infinite;
+            z-index: 1;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, black 25%, black 80%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, black 25%, black 80%, transparent 100%);
+        }
+        @keyframes ghostPulse {
+            0%, 100% { opacity: 0.42; transform: translateX(-18px) scale(1.03); }
+            50% { opacity: 0.2; transform: translateX(-28px) scale(1.05); }
+        }
+
+        /* Sharp Main Bike Photo with feathered left/right edges (no box look!) */
+        .rider-bike-sharp {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            object-position: center 52%;
+            z-index: 2;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, transparent 0%, black 14%, black 86%, transparent 100%);
+            animation: bikeHighSpeedRide 0.28s ease-in-out infinite;
+            will-change: transform;
+            filter: contrast(1.06) saturate(1.08) drop-shadow(0 6px 10px rgba(0,0,0,0.55));
+        }
+        @keyframes bikeHighSpeedRide {
+            0%, 100% { transform: translateX(-2.5px) translateY(0px) rotate(-0.4deg) scale(1.02); }
+            50% { transform: translateX(2.5px) translateY(-1.2px) rotate(0.3deg) scale(1.04); }
+        }
+
+        /* Dynamic Headlight Cone (right side) */
+        .bike-headlight-cone {
+            position: absolute;
+            right: 2%;
+            top: 44%;
+            width: 90px;
+            height: 30px;
+            background: linear-gradient(90deg, rgba(254,240,138,0.75), rgba(254,240,138,0));
+            clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 62%);
+            filter: blur(1.5px);
+            z-index: 4;
+            pointer-events: none;
+            animation: headlightFlicker 0.18s infinite alternate;
+        }
+        @keyframes headlightFlicker {
+            0% { opacity: 0.75; }
+            100% { opacity: 1; }
+        }
+
+        /* Red Taillight Glow (left side) */
+        .bike-tail-glow {
+            position: absolute;
+            left: 14%;
+            top: 52%;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(239,68,68,0.75) 0%, rgba(239,68,68,0) 70%);
+            filter: blur(3px);
+            z-index: 4;
+            pointer-events: none;
+            animation: tailPulse 0.6s ease-in-out infinite alternate;
+        }
+        @keyframes tailPulse {
+            0% { opacity: 0.5; transform: scale(0.9); }
+            100% { opacity: 0.95; transform: scale(1.15); }
+        }
+
+        /* Bottom Full-Width Fast Asphalt Road */
         .fast-road-strip {
             position: absolute;
             left: 0; right: 0; bottom: 0;
-            height: 24px;
-            background: linear-gradient(to bottom, rgba(15,23,42,0.55) 0%, #0f172a 55%, #020617 100%);
-            border-top: 1.5px solid rgba(255,255,255,0.28);
+            height: 26px;
+            background: linear-gradient(to bottom, rgba(15,23,42,0.45) 0%, #0f172a 45%, #020617 100%);
+            border-top: 1.5px solid rgba(255,255,255,0.25);
             overflow: hidden;
-            z-index: 4;
+            z-index: 5;
             pointer-events: none;
         }
         .fast-road-strip::after {
             content: '';
             position: absolute;
-            top: 9px;
+            top: 10px;
             left: 0; right: 0;
             height: 4px;
             background: repeating-linear-gradient(
                 90deg,
                 #facc15 0px,
-                #facc15 26px,
-                transparent 26px,
-                transparent 50px
+                #facc15 24px,
+                transparent 24px,
+                transparent 46px
             );
-            animation: roadRush 0.16s linear infinite;
-            filter: drop-shadow(0 0 4px rgba(250,204,21,0.8));
+            animation: roadRush 0.14s linear infinite;
+            filter: drop-shadow(0 0 4px rgba(250,204,21,0.85));
         }
         @keyframes roadRush {
             0% { transform: translateX(0); }
-            100% { transform: translateX(-50px); }
+            100% { transform: translateX(-46px); }
         }
 
-        /* Fast speed streaks flying right to left */
+        /* Fast Speed Streaks */
         .fast-streak {
             position: absolute;
             height: 2.5px;
             border-radius: 99px;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.92), transparent);
-            animation: streakRush 0.28s linear infinite;
-            z-index: 5;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent);
+            animation: streakRush 0.24s linear infinite;
+            z-index: 4;
             pointer-events: none;
         }
-        .fast-streak.fs1 { top: 18%; width: 95px; animation-delay: 0s; }
-        .fast-streak.fs2 { top: 30%; width: 130px; animation-delay: 0.06s; }
-        .fast-streak.fs3 { top: 44%; width: 105px; animation-delay: 0.14s; }
-        .fast-streak.fs4 { top: 56%; width: 140px; animation-delay: 0.04s; }
-        .fast-streak.fs5 { top: 68%; width: 100px; animation-delay: 0.18s; }
-        .fast-streak.fs6 { top: 78%; width: 125px; animation-delay: 0.1s; }
+        .fast-streak.fs1 { top: 20%; width: 90px; animation-delay: 0s; }
+        .fast-streak.fs2 { top: 34%; width: 125px; animation-delay: 0.05s; }
+        .fast-streak.fs3 { top: 48%; width: 100px; animation-delay: 0.12s; }
+        .fast-streak.fs4 { top: 62%; width: 135px; animation-delay: 0.03s; }
+        .fast-streak.fs5 { top: 74%; width: 95px; animation-delay: 0.15s; }
         @keyframes streakRush {
-            0% { transform: translateX(120%); opacity: 0; }
+            0% { transform: translateX(125%); opacity: 0; }
             20% { opacity: 0.95; }
-            100% { transform: translateX(-180%); opacity: 0; }
+            100% { transform: translateX(-185%); opacity: 0; }
         }
 
-        /* Subtle wind / dust particles behind rear wheel */
+        /* Wind / Smoke puffs near rear tire */
         .wind-puff {
             position: absolute;
-            bottom: 20px;
-            left: 16%;
-            width: 48px;
-            height: 12px;
+            bottom: 22px;
+            left: 26%;
+            width: 44px;
+            height: 11px;
             border-radius: 50%;
-            background: radial-gradient(ellipse at center, rgba(255,255,255,0.38), transparent 70%);
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.4), transparent 72%);
             z-index: 4;
-            animation: windRush 0.45s linear infinite;
+            animation: windRush 0.4s linear infinite;
             pointer-events: none;
         }
+        .wind-puff.wp2 { animation-delay: 0.2s; bottom: 16px; left: 32%; }
         @keyframes windRush {
-            0% { transform: translateX(40px) scale(0.7); opacity: 0; }
-            30% { opacity: 0.7; }
+            0% { transform: translateX(30px) scale(0.7); opacity: 0; }
+            30% { opacity: 0.75; }
             100% { transform: translateX(-110px) scale(1.4); opacity: 0; }
         }
 
@@ -874,25 +937,31 @@
 
                     let heroContent = '';
                     if (info.step === 2) {
-                        // ✅ FULL-WIDTH BHAGTI HUI BIKE + MOVING ROAD + SPEED LINES + GHOST TRAIL
+                        // ✅ FULL BIKE VISIBLE + FEATHERED EDGES + MOVING ROAD + SPEED EFFECTS
                         heroContent = `
                             <div class="rider-cinematic-stage">
-                                <img src="${RIDER_BIKE_JPEG}" 
-                                     alt="" aria-hidden="true"
-                                     class="rider-bike-trail"
-                                     onerror="this.style.display='none'">
-                                <img src="${RIDER_BIKE_JPEG}" 
-                                     alt="Faster Delivery Rider"
-                                     class="rider-bike-main"
-                                     onerror="if(this.dataset.step!=='1'){this.dataset.step='1';this.src='${RIDER_BIKE_JPG}';}else if(this.dataset.step!=='2'){this.dataset.step='2';this.src='${RIDER_BIKE_PNG}';}else if(this.dataset.step!=='3'){this.dataset.step='3';this.src='${RIDER_IMG_NET_FALLBACK}';}">
-                                <div class="rider-vignette"></div>
+                                <div class="rider-city-glow"></div>
+                                <div class="bike-viewport">
+                                    <div class="bike-photo-wrap">
+                                        <img src="${RIDER_BIKE_JPEG}" 
+                                             alt="" aria-hidden="true"
+                                             class="rider-bike-ghost"
+                                             onerror="this.style.display='none'">
+                                        <img src="${RIDER_BIKE_JPEG}" 
+                                             alt="Faster Delivery Rider"
+                                             class="rider-bike-sharp"
+                                             onerror="if(this.dataset.step!=='1'){this.dataset.step='1';this.src='${RIDER_BIKE_JPG}';}else if(this.dataset.step!=='2'){this.dataset.step='2';this.src='${RIDER_BIKE_PNG}';}else if(this.dataset.step!=='3'){this.dataset.step='3';this.src='${RIDER_IMG_NET_FALLBACK}';}">
+                                    </div>
+                                </div>
+                                <div class="bike-headlight-cone"></div>
+                                <div class="bike-tail-glow"></div>
                                 <div class="wind-puff"></div>
+                                <div class="wind-puff wp2"></div>
                                 <span class="fast-streak fs1"></span>
                                 <span class="fast-streak fs2"></span>
                                 <span class="fast-streak fs3"></span>
                                 <span class="fast-streak fs4"></span>
                                 <span class="fast-streak fs5"></span>
-                                <span class="fast-streak fs6"></span>
                                 <div class="fast-road-strip"></div>
                             </div>`;
                     } else if (info.step === 1) {
@@ -929,7 +998,7 @@
                         </div>
 
                         <div class="status-3d-stage ${info.stageClass}">
-                            <div class="hero-3d-wrap" style="${info.step === 2 ? 'height:148px;margin:-2px -4px 6px -4px;' : ''}">
+                            <div class="hero-3d-wrap" style="${info.step === 2 ? 'height:154px;margin:-2px -4px 6px -4px;' : ''}">
                                 ${heroContent}
                             </div>
                             <p class="${heroLabelClass}">${info.heroLabel}</p>
