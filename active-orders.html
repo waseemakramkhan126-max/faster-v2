@@ -541,6 +541,25 @@
             }
         }
 
+                // 🔔 Visual toast on realtime status updates
+        function showStatusToast(msg, color = '#14508C') {
+            try {
+                const old = document.getElementById('faster-status-toast');
+                if (old) old.remove();
+                const toast = document.createElement('div');
+                toast.id = 'faster-status-toast';
+                toast.style.cssText =
+                    'position:fixed;top:16px;left:50%;transform:translateX(-50%);' +
+                    'background:' + color + ';color:#fff;padding:11px 18px;' +
+                    'border-radius:14px;font-size:13px;font-weight:800;' +
+                    'z-index:2147483000;box-shadow:0 10px 28px rgba(0,0,0,0.28);' +
+                    'max-width:88%;text-align:center;';
+                toast.textContent = msg;
+                document.body.appendChild(toast);
+                setTimeout(() => { try { toast.remove(); } catch (e) {} }, 3200);
+            } catch (e) {}
+        }
+
         function showFatalError(msg) {
             const list = document.getElementById('activeList');
             if (!list) return;
@@ -578,7 +597,7 @@
                 if (!document.hidden && navigator.onLine) {
                     fetchOrders(true);
                 }
-            }, 8000);
+            }, 5000);
         }
 
         let _activeOrdersCh = null, _activeMessagesCh = null, _messagesSeenCh = null;
@@ -593,11 +612,32 @@
                 const changed = payload.new || payload.old;
                 if (!changed) { fetchOrders(true); return; }
 
-                if (String(changed.customer_id || '') === String(customerId)) {
+                                if (String(changed.customer_id || '') === String(customerId)) {
                     if (payload.eventType === 'UPDATE' && payload.new) {
+                        const newStatus = String(payload.new.status || '').toLowerCase();
+                        const newRiderStatus = String(payload.new.rider_status || '').toLowerCase();
+                        const isNowCompleted = (newStatus === 'completed' || newStatus === 'canceled' || newStatus === 'cancelled');
+
+                        // Agar order completed/canceled ho gaya to active list se nikal jayega
+                        if (isNowCompleted) {
+                            ring();
+                            if (newStatus === 'completed') {
+                                showStatusToast('✅ Order Completed! Thank you for choosing Faster', '#10b981');
+                            } else {
+                                showStatusToast('❌ Order Cancelled', '#ef4444');
+                            }
+                            // Ring 2 baar bajao
+                            setTimeout(() => ring(), 700);
+                            fetchOrders(true);
+                            return;
+                        }
+
                         const idx = currentOrders.findIndex(o => String(o.id) === String(payload.new.id));
                         if (idx !== -1) {
                             const oldOrder = currentOrders[idx];
+                            const oldBill = parseFloat(oldOrder.bill_amount || 0);
+                            const newBill = parseFloat(payload.new.bill_amount || 0);
+
                             const statusChanged =
                                 oldOrder.status !== payload.new.status ||
                                 oldOrder.rider_status !== payload.new.rider_status ||
@@ -606,12 +646,28 @@
 
                             currentOrders[idx] = { ...oldOrder, ...payload.new };
                             renderOrders(currentOrders);
-                            if (statusChanged) ring();
+
+                            if (statusChanged) {
+                                ring();
+                                if (newStatus === 'arrived' || newRiderStatus === 'arrived') {
+                                    showStatusToast('📍 Rider Arrived! Collect your order.', '#14508C');
+                                } else if (oldBill <= 0 && newBill > 0) {
+                                    showStatusToast('🧾 Bill Updated: Rs. ' + newBill, '#14508C');
+                                } else if (newStatus === 'assigned' || newStatus === 'accepted') {
+                                    showStatusToast('🛵 Rider assigned — processing started', '#3b82f6');
+                                } else {
+                                    showStatusToast('🔄 Order status updated', '#3b82f6');
+                                }
+                            }
+
                             fetchOrders(true);
                             return;
                         }
                     }
-                    if (payload.eventType === 'INSERT') ring();
+                    if (payload.eventType === 'INSERT') {
+                        ring();
+                        showStatusToast('🆕 New order received', '#3b82f6');
+                    }
                     fetchOrders(true);
                 }
             }).subscribe((status) => {
@@ -654,6 +710,18 @@
                                 JSON.stringify(currentOrders.map(o => [o.id, o.status, o.rider_status, o.bill_amount, o.bill_image]));
 
                 currentOrders = newOrders;
+                                // Agar koi order list se gayab hua (completed/canceled) to toast dikhao
+                if (silent && currentOrders.length > 0) {
+                    const oldIds = new Set(currentOrders.map(o => String(o.id)));
+                    const newIds = new Set((data || []).map(o => String(o.id)));
+                    for (const id of oldIds) {
+                        if (!newIds.has(id)) {
+                            showStatusToast('✅ Order Completed! Thank you for choosing Faster', '#10b981');
+                            ring();
+                            break;
+                        }
+                    }
+                }
                 await fetchUnreadCounts(changed || !silent);
             } catch (error) {
                 console.error("fetchOrders error:", error);
